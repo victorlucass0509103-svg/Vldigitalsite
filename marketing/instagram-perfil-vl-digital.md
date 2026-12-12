@@ -79,7 +79,7 @@ https://wa.me/5531990713010?text=Ol%C3%A1%21%20Vim%20pelo%20Instagram%20e%20quer
 ```
 https://vldigitalsite.com.br
 ```
-> ⚠️ Antes de colocar este link, abra o site no celular e confira se ele carrega (veja o aviso no fim deste arquivo).
+> Abra o link uma vez no celular para confirmar que o site carrega.
 
 ### Botões de contato
 Editar perfil → Opções de contato:
@@ -776,8 +776,6 @@ Autônomos: #marcapessoal #empreendedorismo
 
 ---
 
-## ⚠️ Aviso importante sobre o site
+## Site
 
-No repositório `vldigitalsite`, a branch `main` tem apenas o arquivo `CNAME` e o **arquivo .zip** do site. O GitHub Pages não abre arquivos .zip: ele procura um `index.html` na raiz. Se o domínio `vldigitalsite.com.br` usa esse repositório, o link da bio provavelmente mostra **erro 404**.
-
-Para corrigir, extraia o conteúdo do .zip (index.html, pasta `assets/`, `videos/`, `projetos/` etc.) na raiz do repositório, ao lado do `CNAME`, e publique.
+O site foi extraído do .zip e publicado na raiz da branch `main`. O GitHub Pages concluiu a publicação, então o link `https://vldigitalsite.com.br` já pode ir na bio. Mesmo assim, abra o link uma vez no celular para confirmar.
