@@ -1,0 +1,1 @@
+function e(e,t,n,r){let i=t.indexOf(n),a={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:t.length-1};if(!(e.key in a))return;e.preventDefault();let o=(a[e.key]+t.length)%t.length;r(t[o]),e.currentTarget.querySelectorAll(`[role="tab"]`)[o]?.focus()}export{e as t};
