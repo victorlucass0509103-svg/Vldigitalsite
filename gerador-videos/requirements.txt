@@ -1,0 +1,6 @@
+flask>=3
+playwright>=1.40
+kokoro-onnx>=0.4
+numpy
+pillow
+imageio-ffmpeg

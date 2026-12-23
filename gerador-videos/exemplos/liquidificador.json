@@ -1,0 +1,11 @@
+{"nome":"A pia cheia","legenda":"Vitamina pronta sem encher a pia 🍓 Escolhe a sua cor no carrinho!","hashtags":["#tiktokshop","#cozinhapratica","#vitamina","#achadinhos"],
+"cenas":[
+{"tipo":"personagens","fundo":"noite","elenco":[{"cabelo":"cacheado","pele":4,"roupa":"#ff7a59","humor":"bravo","braco":"cabeca","emblema":"raio"}],"etiqueta":"6 peças na pia","falas":["Você não tem","#preguiça# de vitamina.","Tem preguiça","de lavar o #trambolho#!"]},
+{"tipo":"virada","fundo":"coral","titulo":"Lavar tudo de novo","carimbo":"CHEGA","falas":["Só que essa novela","da *louça*","acaba *hoje*."]},
+{"tipo":"produto","fundo":"sol","etiqueta":"Cabe na mochila","falas":["Esse é o","*mini liquidificador*","que vai com você."]},
+{"tipo":"medidor","fundo":"menta","de":6,"para":1,"unidade":"na pia","rotulo":"Peças para lavar","icone":"gota","falas":["De seis peças","pra lavar,","sobra só *uma*: o copo."]},
+{"tipo":"beneficios","fundo":"uva","itens":[{"icone":"bateria","texto":"Recarrega no USB"},{"icone":"gota","texto":"Copo de 380 ml"},{"icone":"casa","texto":"Usa sem tomada"}],"falas":["Recarrega no *USB*,","copo de *380 ml*","e funciona","longe da tomada."]},
+{"tipo":"objecao","fundo":"creme","pergunta":"Vai dar trabalho?","resposta":"Água, sabão e pronto","humor":"surpreso","falas":["E pra limpar?","Água, sabão,","bateu, tá *limpo*!"]},
+{"tipo":"festa","fundo":"noite","etiqueta":"Vitamina na academia","falas":["Aí, depois do treino,","a vitamina","já tá na *sua mão*."]},
+{"tipo":"carrinho","fundo":"coral","itens":["Rosa","Verde","Azul"],"falas":["Toca no *carrinho*","aqui embaixo","e escolhe a *sua cor*!"]}
+]}

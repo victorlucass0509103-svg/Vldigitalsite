@@ -1,0 +1,10 @@
+{"nome":"O sofá peludo","legenda":"Seu pet solta pelo? Seu sofá agradece 🐾 Tá no carrinho!","hashtags":["#tiktokshop","#maedepet","#paidepet","#casalimpa"],
+"cenas":[
+{"tipo":"conversa","fundo":"uva","personagem":{"cabelo":"longo","pele":2,"roupa":"#22b573","humor":"surpreso","braco":"cintura"},"balao":"Isso é um casaco?","icone":"pata","falas":["Sua visita sentou","no sofá","e levantou de","#casaco de pelo#."]},
+{"tipo":"comparacao","fundo":"ceu","ruim":{"titulo":"Rolo adesivo","icone":"dinheiro"},"bom":{"titulo":"Rolo que reusa","icone":"folha"},"falas":["O rolo adesivo acaba","e você #compra outro#.","Esse aqui você","*usa de novo*."]},
+{"tipo":"detalhes","fundo":"menta","pontos":["Puxa o pelo","Guarda dentro","Abre e joga fora"],"falas":["Passa no tecido,","o pelo fica *preso*","aqui dentro,","é só abrir","e *jogar fora*."]},
+{"tipo":"opcoes","fundo":"creme","titulo":"Onde usar","itens":["Sofá","Cama","Roupa","Carro"],"falas":["Serve no *sofá*,","na *cama*,","na *roupa*","e até no *carro*."]},
+{"tipo":"objecao","fundo":"sol","pergunta":"Precisa de refil?","resposta":"Sem refil","falas":["Precisa de refil?","*Nenhum*!","Nem de pilha."]},
+{"tipo":"personagens","fundo":"noite","elenco":[{"cabelo":"longo","pele":2,"roupa":"#22b573","humor":"apaixonado","braco":"alto","emblema":"pata"},{"cabelo":"coque","pele":5,"roupa":"#ffc21a","humor":"feliz","braco":"apontar"}],"falas":["Seu pet continua","dono do sofá.","Só o *pelo*","que não."]},
+{"tipo":"carrinho","fundo":"coral","falas":["Toca no *carrinho*","aqui embaixo","e garante o seu!"]}
+]}

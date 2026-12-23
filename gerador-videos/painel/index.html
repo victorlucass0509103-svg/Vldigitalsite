@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gerador de vídeos</title>
+<style>
+@font-face{font-family:Lilita;src:url(/palco/fontes/lilita.woff2)}
+:root{--tinta:#231942;--suave:#6a6285;--linha:#ddd6e6;--fundo:#f4f1f7;--papel:#fff;--acao:#5b3fd6;--erro:#c4203a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:16px/1.5 system-ui,sans-serif;display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+nav{background:var(--tinta);color:#fff;padding:24px 16px}
+nav h1{font:400 25px/1.1 Lilita;margin:0 0 20px}
+nav button{display:block;width:100%;text-align:left;background:none;color:#dcd5f0;border:0;padding:10px 12px;border-radius:9px;margin-bottom:3px;overflow-wrap:anywhere}
+nav button[aria-current=true]{background:#ffffff1f;color:#fff}
+nav button:hover{background:#ffffff14}
+nav .novo{background:#ffcb2e!important;color:var(--tinta);font-weight:700;margin-bottom:18px}
+main{padding:32px clamp(16px,4vw,48px);max-width:1180px;width:100%}
+h2{font:400 26px/1.2 Lilita;margin:0 0 6px}
+section{background:var(--papel);border-radius:16px;padding:26px;margin-bottom:22px}
+section>p{margin:0 0 18px;color:var(--suave);max-width:68ch}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1.5px solid var(--linha);background:#fff;border-radius:10px;padding:9px 16px}
+button.pri{background:var(--acao);border-color:var(--acao);color:#fff;font-weight:650}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #ffb020;outline-offset:2px}
+label{display:block;font-weight:600;font-size:15px}
+label small{font-weight:400;color:var(--suave);display:block}
+input[type=text],textarea,select{width:100%;border:1.5px solid var(--linha);border-radius:10px;padding:10px 12px;background:#fff;margin-top:5px;font-weight:400}
+textarea{resize:vertical;min-height:76px}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:18px}
+.fila{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.fotos{display:flex;flex-wrap:wrap;gap:12px;margin:14px 0}
+.fotos figure{margin:0;position:relative}.fotos img{width:92px;height:92px;object-fit:contain;border:1.5px solid var(--linha);border-radius:10px;background:#fff}
+.fotos button{position:absolute;top:-9px;right:-9px;width:30px;height:30px;padding:0;border-radius:50%}
+.editor{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;margin-top:18px}
+.cena{border-top:1.5px solid var(--linha);padding:16px 0;display:grid;grid-template-columns:150px minmax(0,1fr) auto;gap:14px}
+.cena b{text-transform:capitalize}
+.cena textarea{margin:0}
+.lado{position:sticky;top:18px;align-self:start}
+.tela{width:300px;height:533px;border-radius:18px;overflow:hidden;background:var(--tinta);margin-bottom:12px}
+.tela iframe{width:1080px;height:1920px;border:0;transform:scale(.27778);transform-origin:0 0}
+.aviso{background:#fff3cf;border-radius:10px;padding:10px 14px;margin:12px 0}
+#msg{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tinta);color:#fff;padding:13px 20px;border-radius:12px;max-width:min(680px,92vw);white-space:pre-line;z-index:9;max-height:50vh;overflow:auto}
+#msg.erro{background:var(--erro)}#msg:empty{display:none}
+.videos{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px}
+.videos video{width:100%;aspect-ratio:9/16;border-radius:14px;background:#000}
+progress{width:100%;height:12px;accent-color:var(--acao)}
+@media(max-width:900px){body{display:block}.editor{grid-template-columns:minmax(0,1fr)}.lado{position:static}.cena{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<nav><h1>Gerador de vídeos</h1><button class="novo" id="novo">Novo produto</button><div id="lista"></div></nav>
+<main id="main"></main><div id="msg" role="status"></div>
+<script>
+const $ = (s, e = document) => e.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const FUNDOS = ['noite', 'ceu', 'menta', 'sol', 'coral', 'uva', 'creme'];
+const NOMES = { comparacao: 'comparação', opcoes: 'opções', beneficios: 'benefícios', objecao: 'objeção' };
+let produtos = [], vozes = {}, p = null, ri = 0, tocando = 0, tempo;
+function msg(t, erro) { clearTimeout(tempo); $('#msg').textContent = t; $('#msg').className = erro ? 'erro' : ''; if (t) tempo = setTimeout(() => msg(''), erro ? 14000 : 3500); }
+$('#msg').onclick = () => msg('');
+async function api(url, metodo = 'GET', corpo) {
+  const form = corpo instanceof FormData;
+  let r;
+  try { r = await fetch(url, { method: metodo, body: corpo && !form ? JSON.stringify(corpo) : corpo, headers: corpo && !form ? { 'Content-Type': 'application/json' } : {} }); }
+  catch { throw Error('O programa não respondeu. Confira se a janela do gerador continua aberta.'); }
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Error(d.erro || 'Algo falhou. Veja os detalhes na janela do gerador.');
+  return d;
+}
+const tenta = f => async (...a) => { try { await f(...a); } catch (e) { msg(e.message, true); } };
+async function carregar(slug) {
+  const d = await api('/api/produtos'); produtos = d.produtos; vozes = d.vozes;
+  p = produtos.find(x => x.slug === slug) || null; desenhar();
+}
+function desenhar() {
+  cancelAnimationFrame(tocando);
+  $('#lista').innerHTML = produtos.map(x => `<button data-s="${esc(x.slug)}" aria-current="${x === p}">${esc(x.nome)}</button>`).join('');
+  document.querySelectorAll('#lista button').forEach(b => b.onclick = () => { p = produtos.find(x => x.slug === b.dataset.s); ri = 0; desenhar(); });
+  const v = p || {}, campo = (id, nome, dica, area) => `<label>${nome}<small>${dica}</small>${area ? `<textarea name="${id}">${esc(v[id])}</textarea>` : `<input type="text" name="${id}" value="${esc(v[id])}">`}</label>`;
+  $('#main').innerHTML = `<section><h2>${p ? esc(p.nome) : 'Novo produto'}</h2><p>Escreva só o que o produto realmente faz. O roteiro usa apenas estas informações.</p>
+    <form id="form"><div class="grade">
+    ${campo('nome', 'Nome', 'Como o cliente chama o produto')}${campo('publico', 'Público', 'Quem compra e em que situação')}
+    ${campo('beneficios', 'Benefícios reais', 'Um por linha, com números se houver', 1)}${campo('objecao', 'Principal objeção', 'O que faz a pessoa desistir', 1)}
+    ${campo('variacoes', 'Variações', 'Cores, tamanhos ou modelos')}${campo('tom', 'Tom', 'Exemplo: engraçado, direto')}</div>
+    <div class="fotos">${(v.fotos || []).map(f => `<figure><img src="/arquivos/${v.slug}/fotos/${f}" alt="Foto do produto"><button type="button" data-f="${f}" aria-label="Apagar foto">×</button></figure>`).join('')}</div>
+    <label>Fotos<small>A primeira é a principal. Fundo branco ou transparente funciona melhor.</small><input type="file" name="fotos" accept="image/png,image/jpeg,image/webp" multiple></label>
+    <p></p><button class="pri">Salvar produto</button></form></section>
+    ${p ? `<section><h2>Roteiros</h2><p>Copie o pedido, cole em uma conversa com o Claude e traga a resposta inteira para cá.</p>
+    <div class="fila"><button id="copiar">Copiar pedido</button></div><p></p>
+    <label>Resposta do Claude<textarea id="cola"></textarea></label><p></p><button class="pri" id="importar">Importar roteiros</button>
+    ${p.roteiros.length ? `<div id="ed"></div>` : ''}</section>
+    ${p.videos.length ? `<section><h2>Vídeos prontos</h2><p></p><div class="videos">${p.videos.map(f => `<div><video controls preload="metadata" src="/arquivos/${p.slug}/videos/${f}"></video><a href="/arquivos/${p.slug}/videos/${f}?baixar">Baixar MP4</a></div>`).join('')}</div></section>` : ''}` : ''}`;
+  $('#form').onsubmit = tenta(async e => {
+    e.preventDefault(); const f = new FormData(e.target); if (p) f.append('slug', p.slug);
+    const s = await api('/api/produtos', 'POST', f); await carregar(s.slug); msg('Produto salvo');
+  });
+  document.querySelectorAll('[data-f]').forEach(b => b.onclick = tenta(async () => { if (confirm('Apagar esta foto?')) { await api(`/api/produtos/${p.slug}/fotos/${b.dataset.f}`, 'DELETE'); await carregar(p.slug); } }));
+  if (!p) return;
+  $('#copiar').onclick = tenta(async () => {
+    const { texto } = await api(`/api/produtos/${p.slug}/pedido`);
+    try { await navigator.clipboard.writeText(texto); msg('Pedido copiado'); } catch { $('#cola').value = texto; $('#cola').select(); msg('Copie o texto selecionado'); }
+  });
+  $('#importar').onclick = tenta(async () => {
+    const n = p.roteiros.length; await api(`/api/produtos/${p.slug}/roteiros`, 'POST', { texto: $('#cola').value }); ri = n; await carregar(p.slug); msg('Roteiros importados');
+  });
+  if (p.roteiros.length) editor();
+}
+function editor() {
+  cancelAnimationFrame(tocando);
+  ri = Math.min(ri, p.roteiros.length - 1); const r = p.roteiros[ri];
+  $('#ed').innerHTML = `<p></p><div class="fila"><label>Roteiro<select id="qual">${p.roteiros.map((x, i) => `<option value="${i}" ${i === ri ? 'selected' : ''}>${i + 1}. ${esc(x.nome || 'Sem nome')}</option>`).join('')}</select></label></div>
+  <div class="editor"><div><p>Uma fala por linha. Use *palavra* para destaque positivo e #palavra# para negativo. Depois de uma barra | vai a pronúncia.</p>
+   ${r.cenas.map((c, i) => `<div class="cena"><div><b>${esc(NOMES[c.tipo] || c.tipo)}</b><select data-fundo="${i}" aria-label="Fundo da cena ${i + 1}">${FUNDOS.map(f => `<option ${f === c.fundo ? 'selected' : ''}>${f}</option>`).join('')}</select></div>
+   <textarea data-falas="${i}" rows="${c.falas.length}" aria-label="Falas da cena ${i + 1}">${esc(c.falas.join('\n'))}</textarea>
+   <div class="fila"><button data-sobe="${i}" aria-label="Subir cena" ${i ? '' : 'disabled'}>↑</button><button data-tira="${i}" aria-label="Remover cena" ${r.cenas.length > 1 ? '' : 'disabled'}>×</button></div></div>`).join('')}
+   <details><summary>Editar tudo em JSON</summary><textarea id="json" rows="18" style="font:13px/1.5 monospace">${esc(JSON.stringify(r, null, 1))}</textarea><button id="aplica">Aplicar JSON</button></details>
+   <p></p><label>Legenda do post<textarea id="post" readonly>${esc((r.legenda || '') + '\n\n' + (r.hashtags || []).join(' '))}</textarea></label></div>
+  <div class="lado"><div class="tela"><iframe id="tela" src="/palco/palco.html" title="Prévia do vídeo"></iframe></div>
+   <button id="previa" style="width:100%">Ver prévia sem voz</button><div id="avisos"></div>
+   <p></p><label>Voz<select id="voz">${Object.entries(vozes).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('')}</select></label><p></p>
+   <label>Velocidade da fala<select id="vel"><option value="1">Calma</option><option value="1.15" selected>Dinâmica</option><option value="1.3">Rápida</option></select></label><p></p>
+   <label>Música<select id="musica"><option value="">Trilha do gerador</option><option value="sem">Sem música</option></select></label><p></p>
+   <button class="pri" id="gerar" style="width:100%">Gerar vídeo</button><div id="prog"></div></div></div>`;
+  const guarda = () => {
+    document.querySelectorAll('[data-falas]').forEach(t => r.cenas[t.dataset.falas].falas = t.value.split('\n').map(s => s.trim()).filter(Boolean));
+    document.querySelectorAll('[data-fundo]').forEach(t => r.cenas[t.dataset.fundo].fundo = t.value);
+  };
+  const salva = async () => { guarda(); await api(`/api/produtos/${p.slug}/roteiros/${ri}`, 'PUT', r); };
+  $('#qual').onchange = tenta(async e => { const n = +e.target.value; e.target.value = ri; await salva(); ri = n; editor(); });
+  document.querySelectorAll('[data-sobe]').forEach(b => b.onclick = tenta(async () => { guarda(); const i = +b.dataset.sobe; [r.cenas[i - 1], r.cenas[i]] = [r.cenas[i], r.cenas[i - 1]]; editor(); await salva(); }));
+  document.querySelectorAll('[data-tira]').forEach(b => b.onclick = tenta(async () => { if (!confirm('Remover esta cena?')) return; guarda(); r.cenas.splice(b.dataset.tira, 1); editor(); await salva(); }));
+  $('#aplica').onclick = tenta(async () => {
+    let n; try { n = JSON.parse($('#json').value); } catch (e) { throw Error('O JSON tem um erro de escrita: ' + e.message); }
+    await api(`/api/produtos/${p.slug}/roteiros/${ri}`, 'PUT', n); p.roteiros[ri] = n; editor(); msg('Roteiro atualizado');
+  });
+  $('#previa').onclick = tenta(async () => {
+    cancelAnimationFrame(tocando); await salva();
+    const d = await api(`/api/produtos/${p.slug}/previa`, 'POST', r), w = $('#tela').contentWindow;
+    $('#avisos').innerHTML = d.avisos.map(a => `<div class="aviso">${esc(a)}</div>`).join('');
+    await w.montar(d); const ini = performance.now(), fim = d.cenas.at(-1).fim + .6;
+    const passo = () => { const t = (performance.now() - ini) / 1000; w.buscar(Math.min(t, fim)); if (t < fim) tocando = requestAnimationFrame(passo); }; passo();
+  });
+  $('#gerar').onclick = tenta(async () => {
+    const b = $('#gerar'), slug = p.slug, prog = $('#prog'); b.disabled = true;
+    try {
+      await salva();
+      const { id } = await api(`/api/produtos/${slug}/gerar`, 'POST', { roteiro: r, voz: $('#voz').value, velocidade: $('#vel').value, musica: $('#musica').value });
+      for (;;) {
+        const t = await api('/api/trabalhos/' + id);
+        if (t.erro) throw Error('O vídeo não foi gerado: ' + t.erro);
+        if (t.video) { if (p && p.slug === slug) { await carregar(slug); $('.videos').scrollIntoView({ behavior: 'smooth' }); } msg('Vídeo pronto'); break; }
+        prog.innerHTML = `<p>${esc(t.etapa)}</p><progress max="1" value="${t.progresso}"></progress>`;
+        await new Promise(s => setTimeout(s, 700));
+      }
+    } finally { b.disabled = false; prog.innerHTML = ''; }
+  });
+}
+$('#novo').onclick = () => { p = null; desenhar(); };
+tenta(async () => { await carregar(); if (produtos.length) { p = produtos[0]; desenhar(); } })();
+</script></body></html>

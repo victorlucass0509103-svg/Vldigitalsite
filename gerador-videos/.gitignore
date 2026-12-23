@@ -1,0 +1,5 @@
+modelos/
+produtos/
+.venv/
+__pycache__/
+.pytest_cache/

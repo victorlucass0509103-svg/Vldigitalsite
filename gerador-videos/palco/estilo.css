@@ -1,0 +1,51 @@
+@font-face{font-family:Lilita;src:url(fontes/lilita.woff2)}
+@font-face{font-family:Nunito;src:url(fontes/nunito.woff2);font-weight:900}
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--tinta:#231942;--destaque:#ffcb2e;--perigo:#e8304a}
+body{width:1080px;height:1920px;overflow:hidden;background:#231942}
+#palco{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:Nunito,sans-serif;font-weight:900;color:var(--tinta)}
+.cena{position:absolute;inset:0;overflow:hidden;visibility:hidden}
+.cena.ativa{visibility:visible}
+.fundo,.fundo svg{position:absolute;inset:0;width:1080px;height:1920px}
+.no{position:absolute}
+.no>svg{display:block;overflow:visible}
+.dentro{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
+.papel{background:#fffdf7;border-radius:34px;box-shadow:0 16px 0 #23194230}
+.pilula{display:inline-flex;align-items:center;gap:14px;padding:16px 38px;border-radius:99px;background:#fffdf7;font-size:44px;line-height:1.1;white-space:nowrap;box-shadow:0 9px 0 #23194230}
+.titulo{font-family:Lilita;font-weight:400;font-size:66px;line-height:1.08;text-align:center;text-wrap:balance}
+.foto{background:#fff;padding:20px;border-radius:38px;box-shadow:0 20px 0 #23194230;overflow:hidden;width:100%;height:100%}
+.foto img{width:100%;height:100%;object-fit:contain;border-radius:22px;display:block}
+.legenda{position:absolute;left:140px;width:800px;top:1180px;height:290px;display:flex;flex-wrap:wrap;gap:12px 0;align-items:center;align-content:center;justify-content:center;visibility:hidden}
+.legenda.ativa{visibility:visible}
+.tira{font-family:Lilita;line-height:1;padding:14px 13px 18px;background:#fffdf7;box-shadow:0 10px 0 #23194240;white-space:pre}
+.tira.ini{border-radius:22px 0 0 22px;padding-left:28px}.tira.fim{border-radius:0 22px 22px 0;padding-right:28px}.tira.ini.fim{border-radius:22px}
+.tira.pos{background:var(--destaque)}.tira.neg{background:var(--perigo);color:#fff}
+
+@keyframes pula{0%{transform:scale(0) rotate(-14deg)}65%{transform:scale(1.12) rotate(3deg)}100%{transform:none}}
+@keyframes sobe{0%{transform:translateY(110%)}70%{transform:translateY(-4%)}100%{transform:none}}
+@keyframes cai{0%{transform:translateY(-900px) rotate(-12deg)}70%{transform:translateY(14px) rotate(2deg)}100%{transform:none}}
+@keyframes daesq{0%{transform:translateX(-1150px)}75%{transform:translateX(18px)}100%{transform:none}}
+@keyframes dadir{0%{transform:translateX(1150px)}75%{transform:translateX(-18px)}100%{transform:none}}
+@keyframes surge{from{opacity:0}to{opacity:1}}
+@keyframes some{from{opacity:1}to{opacity:0}}
+@keyframes flutua{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-16px) rotate(1.5deg)}}
+@keyframes respira{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.018)}}
+@keyframes danca{0%,100%{transform:rotate(-3deg) translateY(0)}25%{transform:rotate(0) translateY(-26px)}50%{transform:rotate(3deg) translateY(0)}75%{transform:rotate(0) translateY(-26px)}}
+@keyframes gira{to{transform:rotate(360deg)}}
+@keyframes pulsa{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+@keyframes ondaA{0%,100%{transform:translateX(-40px)}50%{transform:translateX(40px)}}
+@keyframes ondaB{0%,100%{transform:translateX(40px)}50%{transform:translateX(-40px)}}
+@keyframes carimba{0%{transform:scale(3.4) rotate(-26deg);opacity:0}100%{transform:rotate(-9deg);opacity:1}}
+@keyframes treme{0%,100%{transform:none}20%{transform:translate(-14px,8px)}40%{transform:translate(12px,-7px)}60%{transform:translate(-8px,4px)}80%{transform:translate(5px,-2px)}}
+@keyframes amassa{0%{transform:none}30%{transform:scale(.72,.8) rotate(9deg)}100%{transform:translate(300px,1500px) scale(.25) rotate(260deg)}}
+@keyframes risca{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes enche{from{transform:scaleY(var(--de))}to{transform:scaleY(var(--para))}}
+@keyframes foca{0%{transform:none;background:#fffdf7}30%,70%{transform:translateY(-18px) scale(1.1);background:#ffcb2e}100%{transform:none;background:#fffdf7}}
+@keyframes focafica{0%{transform:none;background:#fffdf7}100%{transform:translateY(-18px) scale(1.1);background:#ffcb2e}}
+@keyframes confete{0%{transform:translateY(-200px) rotate(0)}100%{transform:translateY(1500px) rotate(720deg)}}
+@keyframes toca{0%,100%{transform:translate(46px,56px)}50%{transform:translate(0,0)}}
+@keyframes anel{0%{transform:scale(.7);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+@keyframes chega{from{transform:scale(1)}to{transform:scale(1.06)}}
+@keyframes folhaA{from{transform:translateY(1960px) rotate(2deg)}to{transform:none}}
+@keyframes folhaB{from{transform:translateX(1130px) rotate(2deg)}to{transform:none}}
+@keyframes folhaC{from{transform:translateX(-1130px) rotate(-2deg)}to{transform:none}}
