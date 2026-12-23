@@ -1,7 +1,7 @@
 /* Renderizador de reserva, sem WebGL: projeta os triângulos na CPU e pinta em Canvas 2D.
    Mostra formas, textos 3D e todas as camadas 2D. Não tem reflexo, sombra, vidro, partículas nem efeitos de lente. */
 import * as THREE from 'three';
-import { QUALIDADES } from './render.js';
+import { QUALIDADES, limparTela } from './render.js';
 import { paraI420, comAlfa } from '../base/nucleo.js';
 import { acaso } from '../base/ruido.js';
 
@@ -39,7 +39,7 @@ export class RenderReserva {
     });
     faces.sort((x, y) => y[0] - x[0]); c.lineWidth = 0.8; c.lineJoin = 'round';
     for (const [, p, cor, op] of faces) { c.globalAlpha = op; c.fillStyle = cor; c.beginPath(); c.moveTo(p[0], p[1]); c.lineTo(p[2], p[3]); c.lineTo(p[4], p[5]); c.closePath(); c.fill(); if (op > 0.99) { c.strokeStyle = cor; c.stroke(); } }
-    c.globalAlpha = 1; if (sobrepor) { this.ctx2.reset(); if (palco.sobrepor(this.ctx2, w, h)) c.drawImage(this.sobre, 0, 0); }
+    c.globalAlpha = 1; if (sobrepor) { limparTela(this.ctx2); if (palco.sobrepor(this.ctx2, w, h)) c.drawImage(this.sobre, 0, 0); }
     if (e.vinheta > 0) { const g = c.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.3, w / 2, h / 2, Math.hypot(w, h) * 0.56); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${e.vinheta * 0.8})`); c.fillStyle = g; c.fillRect(0, 0, w, h); }
     for (const [v, cor] of [[e.flash, '#ffffff'], [e.preto, '#000000']]) if (v > 0) { c.globalAlpha = v; c.fillStyle = cor; c.fillRect(0, 0, w, h); c.globalAlpha = 1; }
   }

@@ -9,6 +9,8 @@ export const QUALIDADES = {
   media: { nome: 'Média', amb: 512, escala: 0.75, amostras: 2, sombra: 1024, foco: 0.6, espelho: 0.5, vidro: 0.6 },
   alta: { nome: 'Alta', amb: 512, escala: 1, amostras: 4, sombra: 2048, foco: 1, espelho: 0.6, vidro: 1 },
 };
+/** Zera um canvas 2D, inclusive onde `reset` ainda não existe. */
+export const limparTela = c => { if (c.reset) c.reset(); else c.canvas.width = c.canvas.width; };
 const HF = THREE.HalfFloatType;
 const alvo = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(1, Math.round(w)), Math.max(1, Math.round(h)), { type: HF, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, ...o });
 const passe = (frag, uniforms, extra = {}) => new THREE.ShaderMaterial({ vertexShader: VERT_TELA, fragmentShader: frag, uniforms: Object.fromEntries(Object.entries(uniforms).map(([k, v]) => [k, { value: v }])), depthTest: false, depthWrite: false, ...extra });
@@ -105,7 +107,7 @@ export class Render {
         const u = p.foco.uniforms, max = f.max * h / 1080, d = this.extra('foco', () => alvo(w, h)); u.tCor.value = cor; u.tProf.value = this.rt.cena.depthTexture; u.uPx.value.set(1 / w, 1 / h); u.uPerto.value = cam.near; u.uLonge.value = cam.far; u.uDist.value = f.dist; u.uForca.value = f.forca; u.uOrto.value = cam.isOrthographicCamera ? 1 : 0;
         u.uMax.value = max; u.uPasso.value = Math.max(0.6, max * max / (2 * (this.q.foco < 1 ? 60 : 150))); this.tri_(p.foco, d); cor = d.texture;
       }
-      if (sobrepor) { this.ctx2.reset(); temSobre = palco.sobrepor(this.ctx2, w, h) || temSobre; if (temSobre) this.texSobre.needsUpdate = true; }
+      if (sobrepor) { limparTela(this.ctx2); temSobre = palco.sobrepor(this.ctx2, w, h) || temSobre; if (temSobre) this.texSobre.needsUpdate = true; }
       if (varios) {
         const a = this.extra('acum', () => alvo(w, h)); p.soma.uniforms.uK.value = 1 / sub; p.soma.uniforms.tCor.value = cor; this.tri_(p.soma, a, i === 0); cor = a.texture;
         if (temSobre) { const s = this.extra('acumSobre', () => alvo(w, h)); p.soma.uniforms.tCor.value = this.texSobre; this.tri_(p.soma, s, i === 0); }

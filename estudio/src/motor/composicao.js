@@ -69,6 +69,13 @@ export function porChave(camada, prop, t, v, e, fps = 30) {
 }
 export function tirarChave(camada, prop, i) { const ks = camada.trilhas[prop]; if (!ks) return; ks.splice(i, 1); if (!ks.length) delete camada.trilhas[prop]; }
 
+/* Só arquivos guardados no navegador, exemplos e imagens embutidas: um projeto recebido de fora não pode buscar nada na internet. */
+const midiaSegura = v => typeof v === 'string' && /^(m:[\w-]+|demo:[\w-]+|data:image\/[\w+.-]+[;,].*)?$/s.test(v);
+/** O valor serve para o campo? Quem não serve volta ao padrão. */
+function serve(f, v) {
+  if (!f) return false; if (f.tipo === 'num') return Number.isFinite(v); if (f.tipo === 'cor') return typeof v === 'string' && /^(#[0-9a-f]{6}|@[abctfg]([+-]\d+)?)$/i.test(v); if (f.tipo === 'sim') return typeof v === 'boolean'; if (f.tipo === 'opcao') return f.op.some(o => o[0] === v); if (f.tipo === 'midia') return midiaSegura(v);
+  if (f.tipo === 'cena2d') return v === null || (typeof v === 'object' && typeof v.tipo === 'string' && !JSON.stringify(v).match(/"(https?:)?\/\//i)); return typeof v === 'string';
+}
 /** Confere e corrige um projeto vindo de arquivo ou de versão anterior. Lança erro se não for um projeto. */
 export function validar(d, tipos) {
   if (!d || typeof d !== 'object' || !Array.isArray(d.camadas)) throw new Error('Este arquivo não é um projeto do Motion Studio X.');
@@ -76,12 +83,13 @@ export function validar(d, tipos) {
   c.formato = FORMATOS[c.formato] ? c.formato : 'h'; c.fps = [24, 25, 30, 50, 60].includes(+c.fps) ? +c.fps : 30; c.duracao = limitar(+c.duracao || 6, 0.5, 600);
   c.marcadores = Array.isArray(c.marcadores) ? c.marcadores.filter(m => Number.isFinite(m.t)) : [];
   c.camadas = d.camadas.filter(k => k && tipos[k.tipo]).map(k => {
-    const n = { ...novaCamada(k.tipo, String(k.nome || k.tipo)), ...k, props: { ...k.props }, trilhas: {}, mods: Array.isArray(k.mods) ? k.mods : [], layout: k.layout || {} };
+    const n = { ...novaCamada(k.tipo, String(k.nome || k.tipo)), ...k, props: Object.fromEntries(Object.entries(k.props || {}).filter(([p, v]) => serve(tipos[k.tipo].porId.get(p), v))), trilhas: {}, mods: (Array.isArray(k.mods) ? k.mods : []).filter(m => m && typeof m.tipo === 'string' && Object.values(m).every(v => typeof v !== 'number' || Number.isFinite(v))), layout: k.layout && typeof k.layout === 'object' ? k.layout : {} };
     if (!n.id || ids.has(n.id)) n.id = novoId(); ids.add(n.id);
     n.ini = limitar(+n.ini || 0, 0, c.duracao); n.fim = Number.isFinite(+n.fim) && +n.fim > n.ini ? +n.fim : c.duracao;
-    for (const [p, ks] of Object.entries(k.trilhas || {})) { const ok = (Array.isArray(ks) ? ks : []).filter(q => q && Number.isFinite(q.t) && q.v !== undefined); if (ok.length) n.trilhas[p] = ordenar(ok.map(q => ({ t: q.t, v: q.v, e: q.e || 'power2.out' }))); }
+    for (const [p, ks] of Object.entries(k.trilhas || {})) { const f = tipos[k.tipo].porId.get(p); if (!f || f.fixo) continue; const ok = (Array.isArray(ks) ? ks : []).filter(q => q && Number.isFinite(q.t) && serve(f, q.v)); if (ok.length) n.trilhas[p] = ordenar(ok.map(q => ({ t: q.t, v: q.v, e: q.e || 'power2.out' }))); }
     return n;
   });
+  for (const [q, v] of Object.entries(PALETA)) if (!/^#[0-9a-f]{6}$/i.test(c.paleta[q])) c.paleta[q] = v; if (c.marca && !midiaSegura(c.marca.logo || '')) c.marca = { ...c.marca, logo: '' }; if (c.musica && !/^m:/.test(c.musica.ref || '')) c.musica = null; c.nome = String(c.nome || 'Sem título').slice(0, 200);
   c.camadas.forEach(k => { if (k.pai && (!ids.has(k.pai) || k.pai === k.id)) k.pai = null; });
   return c;
 }

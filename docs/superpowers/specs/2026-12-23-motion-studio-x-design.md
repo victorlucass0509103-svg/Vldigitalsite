@@ -37,10 +37,21 @@ Uma **composição** é um JSON: formato, fps, duração, paleta, marca, música
 
 **Formatos.** 16:9, 9:16, 1:1 e 4:5: o campo de visão, a quebra do texto e a posição das camadas se adaptam.
 
-**Sem WebGL.** Templates só com camadas 2D continuam funcionando em Canvas; os demais aparecem marcados. O Modo rápido funciona inteiro.
+**Sem WebGL.** Um renderizador de reserva projeta os triângulos na CPU e pinta em Canvas 2D: camadas 2D, formas e textos 3D aparecem com sombreamento simples e a exportação funciona. Reflexo, sombra, vidro, partículas e efeitos de lente não aparecem, e o estúdio avisa. O Modo rápido funciona inteiro.
 
 ## 4. Etapas (cada uma testada antes da próxima)
 1. Infraestrutura 3D. 2. Motor de animação. 3. Cenas e templates. 4. Biblioteca. 5. Editor e personalização. 6. Timeline. 7. Exportação e projetos. 8. Integração, reserva e desempenho. 9. Verificação final.
 
 ## 5. O que seria fracasso
 Botão que não faz nada; template que é só imagem; prévia diferente do arquivo; texto cortado em algum formato; projeto antigo que não abre.
+
+## 6. Como ficou
+
+- 57 templates, 20 cenas, 42 materiais, 47 formas, 212 elementos de um clique, 22 animações, 12 esquemas de luz, 12 movimentos de câmera, 14 paletas.
+- **Editar uma propriedade animada** desloca a animação inteira. Em cima de um keyframe, muda só ele; com *Gravar* ligado, cria um novo. É o que permite personalizar sem refazer o movimento.
+- **Texto trocado se ajusta** ao lugar que o original ocupava e à borda do quadro, em cada formato (`texto0` guarda o original). Dá para desligar por camada.
+- **Exportação**: planos YUV gerados na GPU, H.264 por WebCodecs, um renderizador próprio só para exportar. O arquivo é aberto e conferido antes de ser entregue. Sem WebCodecs, grava em tempo real com MediaRecorder.
+- **Projeto recebido de fora** é saneado campo a campo e não pode buscar nada na internet.
+- **Marca padrão** fica no IndexedDB, junto da marca. No `localStorage` ela podia se perder ao recarregar logo depois de salvar.
+
+Limites conhecidos: GLB com compressão Draco não abre (o estúdio explica como exportar sem); não há edição de vídeo gravado por câmera; a velocidade em placas de vídeo reais não foi medida, porque o ambiente de desenvolvimento só tem emulação por software.
