@@ -66,6 +66,12 @@ const lerProjetos = p => p.evaluate(() => Banco.listar('projetos'));
   let proj = (await lerProjetos(p))[0], c = 0;
   for (const cena of proj.cenas) { c += cena.duracao; const f = (c - 0.25) / 0.5; assert.ok(Math.abs(f - Math.round(f)) * 0.5 < 0.03, `corte em ${c}`); }
   ok(`cortes na batida: ${proj.cenas.map(x => x.duracao).join(' + ')} s`);
+  const duracoes = async () => (await lerProjetos(p))[0].cenas.map(x => x.duracao), cortes = l => l.map((_, i) => l.slice(0, i + 1).reduce((a, b) => a + b, 0));
+  const antes = await duracoes(); await p.getByRole('button', { name: 'Deslocar meia batida' }).click(); await p.waitForTimeout(900);
+  const meia = await duracoes(); assert.ok(cortes(meia).every((c, i) => Math.abs(c - cortes(antes)[i] - 0.25) < 0.03), `meia batida: ${antes} -> ${meia}`);
+  await p.getByRole('button', { name: 'Deslocar meia batida' }).click(); await p.waitForTimeout(900);
+  assert.ok((await duracoes()).every((d, i) => Math.abs(d - antes[i]) < 0.03), 'deslocar de novo volta ao que era');
+  ok('desloca meia batida e volta');
 
   // Cancelar no meio volta para as opções.
   await p.getByRole('button', { name: 'Exportar', exact: true }).click(); await p.getByRole('button', { name: 'Exportar MP4' }).click();

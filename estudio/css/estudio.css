@@ -159,7 +159,7 @@ progress::-webkit-progress-bar { background: var(--mesa); } progress::-webkit-pr
 .pronto video { width: 200px; max-height: 280px; border-radius: 12px; background: #000; }
 .pronto b, .pronto span { display: block; } .pronto span { color: var(--texto2); margin-bottom: 12px; }
 .erro { color: var(--verm); }
-.aviso { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); display: flex; gap: 16px; align-items: center; width: max-content; max-width: calc(100vw - 32px); background: var(--tinta); color: #fff; padding: 12px 18px; border-radius: 12px; z-index: 9; }
+.aviso { position: fixed; left: 50%; top: 72px; transform: translateX(-50%); display: flex; gap: 16px; align-items: center; width: max-content; max-width: calc(100vw - 32px); background: var(--tinta); color: #fff; padding: 12px 18px; border-radius: 12px; z-index: 9; }
 .aviso button { font-weight: 700; color: #a9b8ff; }
 
 @media (max-width: 1080px) { .salvo { display: none; } .editor { grid-template-columns: 240px minmax(0, 1fr) 310px; } }

@@ -12,11 +12,15 @@
   async function criar(arquivo) {
     const buf = await ler(arquivo), mono = new Float32Array(buf.length);
     for (let c = 0; c < buf.numberOfChannels; c++) { const d = buf.getChannelData(c); for (let i = 0; i < d.length; i++) mono[i] += d[i] / buf.numberOfChannels; }
-    const { bpm, batidas } = window.Nucleo.detectarBatidas(mono, buf.sampleRate);
-    return { nome: arquivo.name, arquivo, duracao: buf.duration, bpm, batidas, volume: 0.8, inicio: 0 };
+    const { bpm, batidas, clareza } = window.Nucleo.detectarBatidas(mono, buf.sampleRate);
+    return { nome: arquivo.name, arquivo, duracao: buf.duration, bpm, batidas, clareza, meia: false, volume: 0.8, inicio: 0 };
   }
-  /** Batidas no tempo do vídeo, descontando o ponto de início da música. */
-  const batidasDoVideo = m => (m ? m.batidas.filter(b => b >= m.inicio).map(b => b - m.inicio) : []);
+  /** Batidas no tempo do vídeo, descontando o ponto de início da música. Com `meia`, valem os pontos entre uma batida e outra. */
+  function batidasDoVideo(m) {
+    if (!m) return [];
+    const grade = m.meia ? m.batidas.slice(1).map((b, i) => (b + m.batidas[i]) / 2) : m.batidas;
+    return grade.filter(b => b >= m.inicio).map(b => b - m.inicio);
+  }
 
   function envelope(g, m, t0, deslocado, total) {
     // Saída suave no fim do vídeo ou da música, o que vier antes.

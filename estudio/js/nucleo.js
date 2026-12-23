@@ -94,49 +94,103 @@
     return { valor: Number(limpo), casas: (limpo.split('.')[1] || '').length };
   }
 
-  /* ---- batidas ---- */
-  /** Estima BPM e grade de batidas de um sinal mono. */
-  function detectarBatidas(sinal, taxa) {
-    const SALTO = 512, n = Math.floor(Math.min(sinal.length, taxa * 90) / SALTO);
-    const duracao = sinal.length / taxa, fps = taxa / SALTO;
-    if (n < fps * 3) return { bpm: 0, batidas: [] };
-    const fluxo = new Float32Array(n);
-    let ant = 0, soma = 0, lp = 0;
-    for (let i = 0; i < n; i++) {
-      let eg = 0, grave = 0;
-      for (let j = i * SALTO; j < (i + 1) * SALTO; j++) {
-        lp += 0.03 * (sinal[j] - lp);
-        eg += sinal[j] * sinal[j]; grave += lp * lp;
-      }
-      const e = Math.log(1 + 100 * Math.sqrt(eg / SALTO)) + Math.log(1 + 300 * Math.sqrt(grave / SALTO));
-      fluxo[i] = i ? Math.max(0, e - ant) : 0;
-      ant = e; soma += fluxo[i];
-    }
-    const media = soma / n;
-    if (media < 1e-5) return { bpm: 0, batidas: [] };
-    for (let i = 0; i < n; i++) fluxo[i] -= media;
+  /* ---- batidas da música ---- */
+  const SALTO = 512, JANELA = 2048, FAIXAS = 40;
 
-    let melhorLag = 0, melhor = -Infinity;
-    for (let lag = Math.floor(fps * 60 / 180); lag <= Math.ceil(fps * 60 / 70); lag++) {
-      let s = 0;
-      for (let i = 0; i + lag < n; i++) s += fluxo[i] * Math.max(fluxo[i + lag], (fluxo[i + lag + 1] || 0));
-      const bpm = 60 * fps / lag;
-      s = s / (n - lag) * Math.exp(-0.5 * Math.pow(Math.log2(bpm / 120) / 0.9, 2));
-      if (s > melhor) { melhor = s; melhorLag = lag; }
-    }
-    // Refinamento: período fracionário e fase, para a grade não escorregar.
-    const em = x => { const i = Math.floor(x), f = x - i; return (fluxo[i] || 0) * (1 - f) + (fluxo[i + 1] || 0) * f; };
-    let per = melhorLag, fase = 0; melhor = -Infinity;
-    for (let p = melhorLag * 0.97; p <= melhorLag * 1.03; p += melhorLag * 0.0005) {
-      for (let f = 0; f < p; f += 0.5) {
-        let s = 0, q = 0;
-        for (let x = f; x < n; x += p) { s += em(x); q++; }
-        if (s / q > melhor) { melhor = s / q; per = p; fase = f; }
+  /** Força dos ataques a cada SALTO amostras: quanto cada faixa de frequência cresceu, em dB.
+      Medir por faixa é essencial: numa música mixada o volume geral mal sobe no bumbo, e às vezes sobe entre as batidas. */
+  function ataques(sinal, taxa) {
+    const n = Math.floor((sinal.length - JANELA) / SALTO) + 1, meia = JANELA / 2;
+    if (n < 4) return new Float32Array(0);
+    const hann = new Float32Array(JANELA), cos = new Float64Array(meia), sen = new Float64Array(meia), troca = new Uint16Array(JANELA);
+    for (let i = 0; i < JANELA; i++) { hann[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / JANELA); troca[i] = (troca[i >> 1] >> 1) | (i & 1 ? meia : 0); }
+    for (let i = 0; i < meia; i++) { cos[i] = Math.cos(2 * Math.PI * i / JANELA); sen[i] = -Math.sin(2 * Math.PI * i / JANELA); }
+    // Faixas na escala mel, que segue a audição: estreitas no grave, largas no agudo.
+    const mel = f => 1127 * Math.log(1 + f / 700), m0 = mel(30), m1 = mel(Math.min(11000, taxa * 0.45));
+    const lim = Array.from({ length: FAIXAS + 1 }, (_, i) => Math.max(1, Math.round(700 * (Math.exp((m0 + (m1 - m0) * i / FAIXAS) / 1127) - 1) * JANELA / taxa)));
+    const re = new Float64Array(JANELA), im = new Float64Array(JANELA), energia = new Float32Array(n * FAIXAS);
+    let maior = 0;
+    for (let q = 0; q < n; q += 2) {
+      // Uma transformada de Fourier resolve dois trechos: um na parte real, o seguinte na imaginária.
+      const a = q * SALTO, b = a + SALTO, par = q + 1 < n;
+      for (let i = 0; i < JANELA; i++) { const r = troca[i]; re[r] = sinal[a + i] * hann[i]; im[r] = par ? sinal[b + i] * hann[i] : 0; }
+      for (let tam = 2; tam <= JANELA; tam <<= 1) {
+        const m = tam >> 1, passo = JANELA / tam;
+        for (let i = 0; i < JANELA; i += tam) for (let j = 0, k = 0; j < m; j++, k += passo) {
+          const u = i + j, v = u + m, x = re[v] * cos[k] - im[v] * sen[k], y = re[v] * sen[k] + im[v] * cos[k];
+          re[v] = re[u] - x; im[v] = im[u] - y; re[u] += x; im[u] += y;
+        }
+      }
+      for (let f = 0; f < FAIXAS; f++) {
+        const ate = Math.max(lim[f] + 1, lim[f + 1]);
+        let ea = 0, eb = 0;
+        for (let k = lim[f]; k < ate; k++) {
+          const z = JANELA - k;
+          ea += (re[k] + re[z]) ** 2 + (im[k] - im[z]) ** 2; eb += (im[k] + im[z]) ** 2 + (re[z] - re[k]) ** 2;
+        }
+        energia[q * FAIXAS + f] = ea /= ate - lim[f]; maior = Math.max(maior, ea);
+        if (par) { energia[(q + 1) * FAIXAS + f] = eb /= ate - lim[f]; maior = Math.max(maior, eb); }
       }
     }
+    const forca = new Float32Array(n);
+    if (maior < 1e-6) return forca;
+    for (let i = 0; i < energia.length; i++) energia[i] = 10 * Math.log10(Math.max(1e-8, energia[i] / maior));
+    // O chimbal costuma marcar o contratempo: os agudos valem metade.
+    const peso = lim.map(k => (k * taxa / JANELA > 4000 ? 0.5 : 1));
+    for (let q = 2; q < n; q++) {
+      let s = 0;
+      for (let f = 0; f < FAIXAS; f++) s += peso[f] * Math.max(0, energia[q * FAIXAS + f] - energia[(q - 2) * FAIXAS + f]);
+      forca[q] = s / FAIXAS;
+    }
+    return forca;
+  }
+
+  /** Acha as batidas de uma música. O andamento vem da autocorrelação dos ataques; as posições, de programação dinâmica
+      (Ellis, 2007), que acompanha pequenas variações em vez de supor uma grade perfeita.
+      `clareza` vai de 0 a 1: perto de 0 o pulso é fraco e o resultado merece ser conferido de ouvido. */
+  function detectarBatidas(sinal, taxa) {
+    const nada = { bpm: 0, batidas: [], clareza: 0 }, fps = taxa / SALTO, forca = ataques(sinal, taxa), n = forca.length;
+    if (n < fps * 3) return nada;
+    // Só interessa o que passa da média ao redor, na mesma escala do início ao fim.
+    const viz = Math.round(fps), ate = new Float64Array(n + 1), x = new Float32Array(n);
+    for (let i = 0; i < n; i++) ate[i + 1] = ate[i] + forca[i];
+    let media = 0, quad = 0;
+    for (let i = 0; i < n; i++) {
+      const a = Math.max(0, i - viz), b = Math.min(n, i + viz + 1);
+      x[i] = Math.max(0, forca[i] - (ate[b] - ate[a]) / (b - a)); media += x[i] / n; quad += x[i] * x[i] / n;
+    }
+    const escala = Math.sqrt(quad);
+    if (escala < 0.02) return nada;
+
+    // Andamento: um período só vale se os seus múltiplos também combinarem. Isso evita achar 2/3 ou 4/3 do real.
+    const maxLag = Math.min(n - 1, Math.ceil(fps * 60 / 60 * 4) + 1), corr = new Float64Array(maxLag + 2);
+    for (let l = 0; l <= maxLag; l++) { let s = 0; for (let i = 0; i + l < n; i++) s += (x[i] - media) * (x[i + l] - media); corr[l] = s / (n - l); }
+    const em = l => { const i = Math.floor(l), f = l - i; return corr[i] * (1 - f) + corr[i + 1] * f; };
+    let bpm = 120, melhor = -Infinity;
+    for (let b = 60; b <= 190; b += 0.25) {
+      const l = fps * 60 / b;
+      let s = 0, p = 0;
+      for (const [vezes, w] of [[1, 1], [2, 0.5], [4, 0.5]]) if (l * vezes < maxLag) { s += w * em(l * vezes); p += w; }
+      s = s / p / corr[0] * Math.exp(-0.5 * (Math.log2(b / 115) / 0.7) ** 2);
+      if (s > melhor) { melhor = s; bpm = b; }
+    }
+
+    // Posições: a melhor sequência é a que soma ataques fortes com intervalos próximos do período.
+    const per = fps * 60 / bpm, r = Math.ceil(per / 8), y = new Float32Array(n), total = new Float64Array(n), veio = new Int32Array(n);
+    for (let i = 0; i < n; i++) for (let j = Math.max(-r, -i); j <= r && i + j < n; j++) y[i] += x[i + j] / escala * Math.exp(-0.5 * (j * 32 / per) ** 2);
+    const d0 = Math.round(per / 2), d1 = Math.round(per * 2), multa = Float64Array.from({ length: d1 + 1 }, (_, d) => -100 * Math.log(Math.max(1, d) / per) ** 2);
+    for (let i = 0; i < n; i++) {
+      let m = 0, k = -1;
+      for (let d = d0; d <= d1 && d <= i; d++) { const s = total[i - d] + multa[d]; if (s > m) { m = s; k = i - d; } }
+      total[i] = y[i] + m; veio[i] = k;
+    }
+    let fim = n - 1;
+    for (let i = Math.max(0, n - Math.round(per)); i < n; i++) if (total[i] > total[fim]) fim = i;
     const batidas = [];
-    for (let x = (fase + 0.5) / fps; x < duracao; x += per / fps) batidas.push(x);
-    return { bpm: Math.round(60 * fps / per), batidas };
+    for (let i = fim; i >= 0; i = veio[i]) batidas.push((i * SALTO + JANELA / 2) / taxa);
+    batidas.reverse();
+    if (batidas.length < 4) return nada;
+    return { bpm: Math.round(60 * (batidas.length - 1) / (batidas.at(-1) - batidas[0])), batidas, clareza: limitar(melhor) };
   }
 
   /** Move cada corte para a batida mais próxima, respeitando a duração mínima. */

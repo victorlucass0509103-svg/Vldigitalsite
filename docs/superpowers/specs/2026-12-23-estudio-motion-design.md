@@ -19,6 +19,7 @@ O usuário aprovou o plano e delegou as decisões.
 - `estudio/` é independente do site: sem build, abre por URL ou com dois cliques no `index.html` (scripts clássicos, por causa do `file://`).
 - Todo quadro é função pura de `(projeto, tempo)`. Prévia e exportação usam o mesmo desenho.
 - A soma das durações é a duração do vídeo; a transição é centrada no corte, para o corte cair na batida.
+- Batida: ataques medidos por faixa de frequência e posições por programação dinâmica (Ellis, 2007). Em música de pulso fraco pode cair no contratempo: o estúdio avisa, e o botão "Deslocar meia batida" corrige.
 - Projetos, marcas, imagens e músicas ficam no IndexedDB do navegador.
 - Exportação: H.264 + AAC; se o navegador não tiver esses codecs, usa alternativa e avisa.
 - Página com `noindex` e sem link no site. Isso não é senha: publicada, abre para quem souber o endereço.

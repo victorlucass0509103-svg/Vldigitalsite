@@ -220,11 +220,13 @@
     ].filter(Boolean);
   }
   /** Leva cada corte para a batida mais próxima, com opção de desfazer. */
-  function encaixar(msg) {
-    const antes = new Map(P.cenas.map(c => [c, c.duracao]));
-    N.ajustarCortes([...antes.values()], window.Som.batidasDoVideo(P.musica)).forEach((d, i) => { P.cenas[i].duracao = d; });
+  function encaixar(msg, meia = P.musica.meia) {
+    const m = P.musica, meiaAntes = m.meia, antes = new Map(P.cenas.map(c => [c, c.duracao])), duracoes = [...antes.values()];
+    // Deslocar meia batida move todos os cortes juntos: basta mexer na primeira cena.
+    if (meia !== meiaAntes) { m.meia = meia; duracoes[0] += (meia ? 30 : -30) / m.bpm; }
+    N.ajustarCortes(duracoes, window.Som.batidasDoVideo(m)).forEach((d, i) => { P.cenas[i].duracao = d; });
     mudou(); desenharCenas();
-    avisar(msg, { rot: 'Desfazer', fn: () => { antes.forEach((d, c) => { c.duracao = d; }); mudou(); desenharCenas(); desenharPainel(); } });
+    avisar(msg, { rot: 'Desfazer', fn: () => { m.meia = meiaAntes; antes.forEach((d, c) => { c.duracao = d; }); mudou(); desenharCenas(); desenharPainel(); } });
   }
   function painelMusica() {
     const m = P.musica;
@@ -236,7 +238,7 @@
         const nova = await window.Som.criar(arq);
         if (P !== proj) return;
         P.musica = nova; mudou();
-        if (P.musica.bpm) encaixar(`Música pronta (${P.musica.bpm} BPM). Cortes encaixados na batida.`);
+        if (nova.bpm) encaixar(`Música pronta (${nova.bpm} BPM). ${nova.clareza < 0.2 ? 'A batida é pouco marcada: confira de ouvido.' : 'Cortes encaixados na batida.'}`);
         else avisar('Música pronta, mas não achei uma batida clara. Os cortes ficaram como estavam.');
         desenharPainel();
       }
@@ -248,6 +250,8 @@
       el('div', { class: 'faixa' }, el('b', {}, m.nome), el('span', {}, `${relogio(m.duracao).split(',')[0]} · ${m.bpm ? m.bpm + ' BPM' : 'sem batida clara'}`)),
       m.bpm ? el('button', { type: 'button', class: 'botao cheia', onclick: () => encaixar('Cortes encaixados na batida.') }, 'Encaixar cortes na batida') : null,
       m.bpm ? el('p', { class: 'dica' }, 'Ajusta a duração das cenas para cada corte cair em uma batida.') : null,
+      m.bpm ? el('button', { type: 'button', class: 'botao leve cheia', onclick: () => encaixar('Cortes deslocados meia batida.', !m.meia) }, 'Deslocar meia batida') : null,
+      m.bpm ? el('p', { class: 'dica' }, 'Use se, ao tocar, os cortes caírem entre as batidas.') : null,
       deslizante('Começar a música em', m.inicio, 0, Math.max(0, Math.floor(m.duracao - 3)), 0.1, seg, v => { m.inicio = v; mudou(); if (tocando) tocar(true); }),
       deslizante('Volume', m.volume, 0, 1, 0.05, v => Math.round(v * 100) + '%', v => { m.volume = v; mudou(); if (tocando) tocar(true); }),
       m.duracao - m.inicio < linha.total && el('p', { class: 'dica alerta' }, 'A música é mais curta que o vídeo: o final fica sem som.'),
