@@ -8,7 +8,7 @@ const fs = require('node:fs'), os = require('node:os'), path = require('node:pat
 const formato = process.argv[2] || 'v';
 const saida = process.argv[3] || fs.mkdtempSync(path.join(os.tmpdir(), 'estudio-'));
 const caso = { v: { modelo: 0, W: 1080, H: 1920 }, q: { modelo: 1, W: 1080, H: 1080 }, h: { modelo: 2, W: 1920, H: 1080 } }[formato];
-const URL_APP = 'file://' + path.resolve(__dirname, '../../estudio/index.html');
+const URL_APP = 'file://' + path.resolve(__dirname, '../../estudio/rapido.html');
 const ok = msg => console.log(`[${formato}] ok: ${msg}`);
 
 /** WAV com cliques a 120 BPM começando em 0,25 s. */

@@ -13,7 +13,7 @@ export class Previa {
       const a = this.ativa = { comp: c, caixa, formato: formato || c.formato, escala, t, rodando, aoTempo, ant: performance.now(), lento: 0, fator: 1 }; if (this.qual !== qualidade) this.render.qualidade(this.qual = qualidade); this.medir(); this.render.quadro(this.palco, a.t); caixa.append(this.render.canvas); caixa.classList.add('tocando'); aoPronto(); aoTempo(a.t, c.duracao); this.q = requestAnimationFrame(this.passo); return a;
     } catch (e) { console.error('Prévia:', e); if (vez === this.vez) this.parar(); return null; }
   }
-  medir() { const a = this.ativa, F = FORMATOS[a.formato], W = Math.max(120, a.caixa.clientWidth), H = Math.max(80, a.caixa.clientHeight), k = Math.min(W / F.W, H / F.H) * Math.min(2, devicePixelRatio || 1) * a.escala * a.fator; this.render.tamanho(F.W * k, F.H * k); }
+  medir() { const a = this.ativa, F = FORMATOS[a.formato], W = Math.max(120, a.caixa.clientWidth), H = Math.max(80, a.caixa.clientHeight), e = Math.min(W / F.W, H / F.H), k = e * Math.min(2, devicePixelRatio || 1) * a.escala * a.fator, s = this.render.canvas.style; s.width = Math.round(F.W * e) + 'px'; s.height = Math.round(F.H * e) + 'px'; this.render.tamanho(F.W * k, F.H * k); } // o tamanho na tela não muda com a resolução
   passo(agora) {
     const a = this.ativa; if (!a) return; if (!a.caixa.isConnected) { this.parar(); return; } this.q = requestAnimationFrame(this.passo); if (!a.rodando) { a.ant = agora; return; } const dt = Math.min(0.12, (agora - a.ant) / 1000); a.ant = agora; a.t = (a.t + dt) % a.comp.duracao;
     // Computador lento: diminui a resolução em vez de engasgar.

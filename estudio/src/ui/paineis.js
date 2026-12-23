@@ -9,7 +9,7 @@ import { AMBIENTES } from '../motor/ambientes.js';
 import { montar } from '../motor/composicao.js';
 import { el, icone, bi, botao, campoNum, campoCor, campoSim, campoTexto, chips, secao, menu, seg, avisar, escolherArquivo } from './dom.js';
 import { controle, sprite, porGrupo, campoArquivo, campoDoTipo } from './controles.js';
-import { cartao, abrirPrevia, quando } from './biblioteca.js';
+import { cartao, abrirPrevia, quando, casaBusca } from './biblioteca.js';
 import { corTipo } from './timeline.js';
 
 const semAcento = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -17,7 +17,7 @@ class Painel { constructor(ed, titulo) { this.ed = ed; this.P = ed.P; this.titul
 
 class Templates extends Painel {
   constructor(ed) { super(ed, 'Templates'); this.cat = ''; }
-  refazer() { if (this.feito) return; this.feito = true; const lista = el('div', { class: 'mods um' }), { app } = this.ed, usar = (m, c) => app.usar(m, c), pinta = () => { const q = semAcento(this.q || ''); lista.replaceChildren(...MODELOS.filter(m => (!this.cat || m.cat === this.cat) && (!q || semAcento(`${m.nome} ${m.cat} ${m.desc}`).includes(q))).map(m => cartao(app, m, { compacto: true, usar, previa: x => abrirPrevia(app, x, usar), duplicar: async x => { if (await app.duplicarModelo(x)) avisar(`Cópia de “${x.nome}” salva em Meus templates.`); } }))); }; this.el.replaceChildren(this.busca('Buscar template', pinta), el('select', { 'aria-label': 'Categoria', onchange: e => { this.cat = e.target.value; pinta(); } }, el('option', { value: '' }, 'Todas as categorias'), CATEGORIAS.map(c => el('option', { value: c }, c))), el('p', { class: 'dica' }, 'Abre como projeto novo. O atual já está salvo em Meus projetos.'), lista); pinta(); }
+  refazer() { if (this.feito) return; this.feito = true; const lista = el('div', { class: 'mods um' }), { app } = this.ed, usar = (m, c) => app.usar(m, c), pinta = () => { const q = semAcento(this.q || ''); lista.replaceChildren(...MODELOS.filter(m => (!this.cat || m.cat === this.cat) && (!q || casaBusca(m, q))).map(m => cartao(app, m, { compacto: true, usar, previa: x => abrirPrevia(app, x, usar), duplicar: async x => { if (await app.duplicarModelo(x)) avisar(`Cópia de “${x.nome}” salva em Meus templates.`); } }))); }; this.el.replaceChildren(this.busca('Buscar template', pinta), el('select', { 'aria-label': 'Categoria', onchange: e => { this.cat = e.target.value; pinta(); } }, el('option', { value: '' }, 'Todas as categorias'), CATEGORIAS.map(c => el('option', { value: c }, c))), el('p', { class: 'dica' }, 'Abre como projeto novo. O atual já está salvo em Meus projetos.'), lista); pinta(); }
 }
 class Cenas extends Painel {
   constructor(ed) { super(ed, 'Cenas cinematográficas'); }

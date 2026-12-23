@@ -1,0 +1,10 @@
+/* Modo rápido no visual do Motion Studio X: troca as cores, mantém o desenho. */
+:root { --tinta: #e9edf5; --texto2: #a6afc1; --linha: #2b3140; --papel: #0d0f14; --mesa: #1a1e27; --azul: #2fe0f5; --verm: #ff7a86; color-scheme: dark; }
+.botao, .play, .ativa .num, .bloco.ativa, .opcoes input:checked + span, .aviso { color: #0b0d12; }
+.botao:hover:not(:disabled) { background: #fff; } .botao.leve { color: var(--tinta); } .botao.leve:hover:not(:disabled) { background: var(--linha); } .botao.perigo { color: var(--verm); }
+.botao.forte { color: #03161a; } .botao.forte:hover:not(:disabled) { background: #6cecfb; } a.botao { text-decoration: none; }
+.cenas li:hover { background: #151922; } .bloco { background: var(--linha); } .formato button[aria-pressed=true] { background: var(--linha); }
+.alerta { color: #ffcf8a; } .leitura { background: rgba(255, 190, 90, .14); } .vazia { border-color: #4a5268; } .imagem img { background: #2b3140; }
+.meio-tela { background: #07080b; } .modelo:hover canvas { box-shadow: 0 0 0 2px var(--azul), 0 24px 50px -20px rgba(0, 0, 0, .7); }
+.janela { background: var(--papel); border: 1px solid var(--linha); } .janela::backdrop { background: rgba(3, 4, 6, .72); } .aviso button { color: #075a66; }
+select:hover, input[type=text]:hover, textarea:hover { border-color: #4a5268; }

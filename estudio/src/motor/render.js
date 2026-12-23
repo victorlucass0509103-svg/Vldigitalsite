@@ -46,14 +46,15 @@ void main(){
   gl_FragColor = vec4(c + (n.z - .5)/255., 1.);
 }`;
 const SOMA = `varying vec2 vUv; uniform sampler2D tCor; uniform float uK; void main(){ gl_FragColor = texture2D(tCor, vUv)*uK; }`;
-/* Saída I420 empacotada em RGBA: primeiro o plano Y, depois U e V lado a lado, já de cabeça para cima. BT.709, faixa limitada. */
+/* Saída I420 empacotada em RGBA: plano Y inteiro, depois U inteiro e V inteiro, já de cabeça para cima. BT.709, faixa limitada. */
 const YUV = `uniform sampler2D tCor; uniform vec2 uRes; vec3 px(float x, float y){ return texelFetch(tCor, ivec2(int(x), int(uRes.y - 1. - y)), 0).rgb; }
 float Y(vec3 c){ return (16. + dot(c, vec3(46.559, 156.629, 15.812)))/255.; }
 vec3 bloco(float x, float y){ return (px(x, y) + px(x + 1., y) + px(x, y + 1.) + px(x + 1., y + 1.))*.25; }
 float U(vec3 c){ return (128. + dot(c, vec3(-25.664, -86.336, 112.)))/255.; } float V(vec3 c){ return (128. + dot(c, vec3(112., -101.730, -10.270)))/255.; }
 void main(){ vec2 p = floor(gl_FragCoord.xy); float x = p.x*4.;
   if(p.y < uRes.y){ gl_FragColor = vec4(Y(px(x, p.y)), Y(px(x + 1., p.y)), Y(px(x + 2., p.y)), Y(px(x + 3., p.y))); return; }
-  float y = (p.y - uRes.y)*2., m = uRes.x*.5; bool v = x >= m; float a = (v ? x - m : x)*2.; vec4 r; for(int i = 0; i < 4; i++){ vec3 c = bloco(a + float(i)*2., y); r[i] = v ? V(c) : U(c); } gl_FragColor = r; }`;
+  int W = int(uRes.x), m = W/2, n = m*(int(uRes.y)/2), i = (int(p.y) - int(uRes.y))*W + int(x); bool v = i >= n; if(v) i -= n; float a = float((i % m)*2), y = float((i/m)*2); // cada linha da textura guarda duas linhas de cor
+  vec4 r; for(int k = 0; k < 4; k++){ vec3 c = bloco(a + float(k)*2., y); r[k] = v ? V(c) : U(c); } gl_FragColor = r; }`;
 
 export class Render {
   constructor({ canvas = document.createElement('canvas'), qualidade = 'media' } = {}) {
@@ -127,8 +128,6 @@ export class Render {
     u.uVinheta.value = e.vinheta; u.uGrao.value = e.grao; u.uAberr.value = e.aberr; u.uGlitch.value = e.glitch; u.uScan.value = e.scan; u.uSat.value = e.sat; u.uContr.value = e.contraste; u.uTemp.value = e.temp; u.uFlash.value = e.flash; u.uPreto.value = e.preto;
     this.tri_(p.lente, destino); this.r.setRenderTarget(null);
   }
-  /** Disposição dos planos devolvidos por `yuv`, no formato do VideoFrame. */
-  layout() { const W = this.w, H = this.h; return [{ offset: 0, stride: W }, { offset: W * H, stride: W }, { offset: W * H + W / 2, stride: W }]; }
   final() { return this.extra('final', () => alvo(this.w, this.h, { type: THREE.UnsignedByteType })); }
   /** Pixels RGBA do instante t, de cima para baixo. */
   pixels(palco, t, op = {}) {
@@ -137,7 +136,7 @@ export class Render {
     for (let y = 0; y < h; y++) s.set(b.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
     for (let i = 3; i < s.length; i += 4) s[i] = 255; return new ImageData(s, w, h);
   }
-  /** Quadro em I420 (Y, depois U e V lado a lado; passo = largura). A largura precisa ser múltipla de 8. */
+  /** Quadro em I420 compacto (Y, U, V em sequência). A largura precisa ser múltipla de 8 e a altura, par. */
   yuv(palco, t, op, saida) {
     const { w, h } = this, f = this.final(); this.quadro(palco, t, { ...op, destino: f });
     const y = this.extra('yuv', () => alvo(w / 4, h * 1.5, { type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })); this.p.yuv.uniforms.tCor.value = f.texture; this.p.yuv.uniforms.uRes.value.set(w, h); this.tri_(this.p.yuv, y);

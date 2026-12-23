@@ -29,13 +29,13 @@ function configs(W, H, fps, taxa) {
   for (const hardwareAcceleration of modos) for (const p of ['6400', '4D00', '4200']) l.push({ ...base, codec: `avc1.${p}${n}`, hardwareAcceleration, avc: { format: 'avc' } });
   l.push({ ...base, codec: `vp09.00.${mb > 8704 ? '51' : '41'}.08` }); return l;
 }
-const quadroDe = (buf, W, H, layout, i, fps) => new VideoFrame(buf, { format: 'I420', codedWidth: W, codedHeight: H, ...(layout ? { layout } : {}), colorSpace: COR, timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
+const quadroDe = (buf, W, H, i, fps) => new VideoFrame(buf, { format: 'I420', codedWidth: W, codedHeight: H, colorSpace: COR, timestamp: Math.round(i * 1e6 / fps), duration: Math.round(1e6 / fps) });
 const blocoSom = (dados, pos) => new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: dados.length / 2, numberOfChannels: 2, timestamp: Math.round(pos * 1e6 / 48000), data: dados });
 const memoria = new Map();
 /** Codificador que será usado para este tamanho, ou null. O resultado fica guardado. */
 export function codecDe(W, H, fps, taxa = 'alta') {
   const k = [W, H, fps, taxa].join(); if (!temWebCodecs()) return Promise.resolve(null);
-  if (!memoria.has(k)) { const cinza = new Uint8Array(W * H * 3 / 2).fill(128); memoria.set(k, escolher(VideoEncoder, configs(W, H, fps, taxa), enc => { for (let i = 0; i < 2; i++) { const f = quadroDe(cinza, W, H, undefined, i, fps); enc.encode(f, { keyFrame: !i }); f.close(); } })); } return memoria.get(k);
+  if (!memoria.has(k)) { const cinza = new Uint8Array(W * H * 3 / 2).fill(128); memoria.set(k, escolher(VideoEncoder, configs(W, H, fps, taxa), enc => { for (let i = 0; i < 2; i++) { const f = quadroDe(cinza, W, H, i, fps); enc.encode(f, { keyFrame: !i }); f.close(); } })); } return memoria.get(k);
 }
 export const nomeCodec = c => (c ? NOMES[tag(c)] || c.codec : '');
 function codecSom() { if (!('AudioEncoder' in globalThis)) return null; return escolher(AudioEncoder, ['mp4a.40.2', 'opus'].map(codec => ({ codec, sampleRate: 48000, numberOfChannels: 2, bitrate: 192000 })), enc => { const d = blocoSom(new Float32Array(9600), 0); enc.encode(d); d.close(); }); }
@@ -57,20 +57,24 @@ export async function exportarMp4({ comp, midias, render, batidas, musica, forma
     ve = new VideoEncoder({ output: saida((c, m) => mux.addVideoChunk(c, m)), error: erro }); ve.configure(v);
     if (som) { ae = new AudioEncoder({ output: saida((c, m) => { somDesde ??= c.timestamp; mux.addAudioChunk(c, m, c.timestamp - somDesde); }), error: erro }); ae.configure(a); }
     let pos = 0; const gravarSom = ate => { while (som && pos < som.length && pos / 48000 < ate) { const q = Math.min(4800, som.length - pos), d = new Float32Array(q * 2); d.set(som.canal(0).subarray(pos, pos + q), 0); d.set(som.canal(1).subarray(pos, pos + q), q); const ad = blocoSom(d, pos); ae.encode(ad); ad.close(); pos += q; } };
-    const buf = new Uint8Array(W * H * 3 / 2), layout = render.layout(), op = { sub: amostras, obturador: amostras > 1 ? 0.5 / fps : 0 }; let visto = 0;
+    const buf = new Uint8Array(W * H * 3 / 2), op = { sub: amostras, obturador: amostras > 1 ? 0.5 / fps : 0 }; let visto = 0;
     for (let i = 0; i < total; i++) {
       cancelar(); if (falha) throw falha; if (render.perdido) throw new Error('A placa de vídeo reiniciou no meio da exportação. Tente uma resolução menor ou menos desfoque.');
-      render.yuv(palco, ini + i / fps, op, buf); const f = quadroDe(buf, W, H, layout, i, fps); ve.encode(f, { keyFrame: i % (fps * 2) === 0 }); f.close(); gravarSom((i + 1) / fps);
+      render.yuv(palco, ini + i / fps, op, buf); const f = quadroDe(buf, W, H, i, fps); ve.encode(f, { keyFrame: i % (fps * 2) === 0 }); f.close(); gravarSom((i + 1) / fps);
       const agora = performance.now(); if (agora - visto > 400) { visto = agora; render.mostrar(); } aoProgredir((i + 1) / total);
       do { await respirar(); } while (ve.encodeQueueSize > 4 && !falha && !sinal?.aborted);
     }
     await ve.flush(); gravarSom(Infinity); if (ae) await ae.flush(); cancelar(); if (falha) throw falha; mux.finalize();
     if (palco.erros.size) avisos.push(`${palco.erros.size === 1 ? 'Uma camada não pôde' : palco.erros.size + ' camadas não puderam'} ser desenhada${palco.erros.size === 1 ? '' : 's'}: ${[...palco.erros.keys()].map(id => comp.camadas.find(c => c.id === id)?.nome).join(', ')}.`);
-    return { blob: new Blob([alvo.buffer], { type: 'video/mp4' }), ext: 'mp4', avisos, info: { W, H, fps, quadros: total, codec: nomeCodec(v), som: som ? nomeCodec(a) : '' } };
+    const blob = new Blob([alvo.buffer], { type: 'video/mp4' }); if (!(await conferir(blob))) avisos.push('Este navegador não conseguiu abrir o vídeo para conferir. Assista ao arquivo antes de publicar.');
+    return { blob, ext: 'mp4', avisos, info: { W, H, fps, quadros: total, codec: nomeCodec(v), som: som ? nomeCodec(a) : '' } };
   } finally { if (ve && ve.state !== 'closed') ve.close(); if (ae && ae.state !== 'closed') ae.close(); palco.liberar(); }
 }
 
-export const tipoGravacao = () => ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(t => globalThis.MediaRecorder?.isTypeSupported(t)) || '';
+/** Abre o arquivo pronto como o tocador abriria. Um vídeo que não abre não pode ser entregue como pronto. */
+export function conferir(blob) { return new Promise(ok => { const v = document.createElement('video'), u = URL.createObjectURL(blob), fim = r => { clearTimeout(t); v.removeAttribute('src'); URL.revokeObjectURL(u); ok(r); }, t = setTimeout(() => fim(false), 8000); v.muted = true; v.preload = 'auto'; v.onloadeddata = () => fim(v.videoWidth > 0); v.onerror = () => fim(false); v.src = u; }); }
+// WebM primeiro: é o formato que os gravadores de navegador fecham com mais segurança. MP4 fica para o Safari antigo, que só tem ele.
+export const tipoGravacao = () => ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4'].find(t => globalThis.MediaRecorder?.isTypeSupported(t)) || '';
 /** Alternativa sem WebCodecs: grava o canvas em tempo real. A fluidez depende da velocidade do computador. */
 export async function gravarAoVivo({ comp, midias, render, batidas, musica, formato, curto = 1080, fps = 30, taxa = 'alta', ini = 0, fim = comp.duracao, aoProgredir = () => {}, sinal }) {
   const tipo = tipoGravacao(); if (!tipo) throw new Error('Este navegador não grava vídeo. Use o Chrome, o Edge ou o Firefox atualizado.');
@@ -79,10 +83,14 @@ export async function gravarAoVivo({ comp, midias, render, batidas, musica, form
     palco.usar(comp, formato); await palco.preparar(); render.quadro(palco, ini); const fluxo = render.canvas.captureStream(fps); trilha = fluxo.getVideoTracks()[0];
     if (musica) { const c = window.Som.contexto(), b = await window.Som.mixar(musica, comp.duracao), d = c.createMediaStreamDestination(); fonte = c.createBufferSource(); fonte.buffer = b; fonte.connect(d); await c.resume(); fluxo.addTrack(d.stream.getAudioTracks()[0]); }
     const rec = new MediaRecorder(fluxo, { mimeType: tipo, videoBitsPerSecond: taxaDeBits(W, H, fps, taxa) }), partes = []; let falha = null; rec.ondataavailable = e => { if (e.data.size) partes.push(e.data); }; rec.onerror = e => { falha = e.error || new Error('A gravação falhou.'); };
-    const pronto = new Promise(ok => { rec.onstop = ok; }); rec.start(500); fonte?.start(0, ini); const t0 = performance.now(); let n = 0;
-    await new Promise((ok, erro) => { const passo = () => { const t = ini + (performance.now() - t0) / 1000; if (sinal?.aborted) { erro(new DOMException('Exportação cancelada', 'AbortError')); return; } if (falha) { erro(falha); return; } if (t >= fim) { ok(); return; } render.quadro(palco, t); n++; aoProgredir((t - ini) / (fim - ini)); requestAnimationFrame(passo); }; requestAnimationFrame(passo); });
-    rec.stop(); await pronto; if (falha) throw falha; const ext = tipo.includes('mp4') ? 'mp4' : 'webm', real = n / (fim - ini), avisos = []; if (real < fps * 0.8) avisos.push(`O computador desenhou cerca de ${Math.round(real)} quadros por segundo durante a gravação. Para mais fluidez, escolha 720p.`);
-    return { blob: new Blob(partes, { type: tipo.split(';')[0] }), ext, avisos, info: { W, H, fps: Math.round(real), quadros: n, codec: tipo.includes('mp4') ? 'MP4' : 'WebM', som: musica ? 'sim' : '' } };
+    const pronto = new Promise(ok => { rec.onstop = ok; }), espera = ms => new Promise(ok => setTimeout(ok, ms)); let comecou = false, n = 0; rec.onstart = () => { comecou = true; }; rec.start(500);
+    // O gravador só começa de fato quando recebe um quadro. Sem esperar, um computador ocupado gravaria um arquivo vazio.
+    for (let i = 0; i < 100 && !comecou; i++) { render.quadro(palco, ini); await espera(60); if (sinal?.aborted) throw new DOMException('Exportação cancelada', 'AbortError'); } if (!comecou) throw new Error('O gravador do navegador não respondeu. Feche outras abas e tente de novo.');
+    fonte?.start(0, ini); const t0 = performance.now();
+    await new Promise((ok, erro) => { const passo = () => { const t = ini + (performance.now() - t0) / 1000; if (sinal?.aborted) { erro(new DOMException('Exportação cancelada', 'AbortError')); return; } if (falha) { erro(falha); return; } if (t >= fim) { ok(); return; } render.quadro(palco, t); n++; aoProgredir((t - ini) / (fim - ini)); setTimeout(() => requestAnimationFrame(passo)); }; requestAnimationFrame(passo); });
+    await espera(150); rec.stop(); await pronto; if (falha) throw falha; const ext = tipo.includes('mp4') ? 'mp4' : 'webm', real = n / (fim - ini), avisos = []; if (real < fps * 0.8) avisos.push(`O computador desenhou cerca de ${Math.round(real)} quadros por segundo durante a gravação. Para mais fluidez, escolha 720p.`);
+    const blob = new Blob(partes, { type: tipo.split(';')[0] }); if (!blob.size || !(await conferir(blob))) throw new Error('O navegador gravou um arquivo que não abre. Tente de novo em 720p, ou use o Chrome ou o Edge atualizado.');
+    return { blob, ext, avisos, info: { W, H, fps: Math.round(real), quadros: n, codec: tipo.includes('mp4') ? 'MP4' : 'WebM', som: musica ? 'sim' : '' } };
   } finally { try { fonte?.stop(); } catch (e) { /* não tocou */ } trilha?.stop(); palco.liberar(); }
 }
 

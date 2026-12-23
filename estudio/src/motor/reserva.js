@@ -20,7 +20,7 @@ export class RenderReserva {
     if (v.fundo === 'estrelas' || v.fundo === 'nebulosa') { c.fillStyle = '#ffffff'; for (let i = 0; i < 160; i++) { c.globalAlpha = 0.25 + 0.6 * acaso(i, 3); c.fillRect(acaso(i, 1) * w, acaso(i, 2) * h, 1.4, 1.4); } c.globalAlpha = 1; }
   }
   quadro(palco, t, { camera = null, sobrepor = true } = {}) {
-    if (!this.w) return; const { ctx: c, w, h } = this, cam = palco.atualizar(t, { w, h, camera }), e = palco.efeitos(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.filter = 'none'; this.fundo(e, t);
+    if (!this.w) return; const { ctx: c, w, h } = this, cam = palco.atualizar(t, { w, h, camera }), e = palco.efeitos(); palco.cena.updateMatrixWorld(true); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.filter = 'none'; this.fundo(e, t);
     const vp = new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse), olho = new THREE.Vector3().setFromMatrixPosition(cam.matrixWorld), M = new THREE.Matrix4(), I = new THREE.Matrix4(), faces = [], P = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], n = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), meio = new THREE.Vector3(), V4 = new THREE.Vector4(), corI = new THREE.Color();
     palco.cena.traverseVisible(o => {
       const m = Array.isArray(o.material) ? o.material[0] : o.material; if (!o.isMesh || !m || m.isShaderMaterial || o === palco.fundo.obj || o.userData.ignorar || (m.opacity ?? 1) < 0.02) return;
@@ -45,7 +45,6 @@ export class RenderReserva {
   }
   pixels(palco, t, op) { this.quadro(palco, t, op); return this.ctx.getImageData(0, 0, this.w, this.h); }
   yuv(palco, t, op, saida) { paraI420(this.pixels(palco, t, op).data, this.w, this.h, saida); return saida; }
-  layout() { return undefined; }
   mostrar() {}
   liberar() { this.canvas.width = this.sobre.width = 1; }
 }

@@ -408,7 +408,7 @@
     }));
     listar();
     const casa = el('div', { class: 'casa' },
-      el('header', {}, el('img', { src: 'icone.svg', alt: '', width: 36, height: 36 }), el('b', {}, 'Estúdio de vídeo')),
+      el('header', {}, el('img', { src: 'icone.svg', alt: '', width: 36, height: 36 }), el('b', {}, 'Modo rápido'), el('a', { class: 'botao leve', href: 'index.html', style: 'margin-left:auto' }, 'Abrir o Motion Studio X')),
       el('main', {}, el('div', { class: 'chamada' }, el('h1', {}, 'Que vídeo vamos fazer?'),
         el('label', { class: 'marca-sel' }, 'Marca', el('select', { onchange: e => { marcaId = e.target.value; aplicar(); } }, marcas.map(m => el('option', { value: m.id, selected: m.id === marcaId }, m.nome || 'Sem nome'))))),
         el('div', { class: 'modelos' }, cartoes),
