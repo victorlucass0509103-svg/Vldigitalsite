@@ -103,9 +103,8 @@
       pinta(B); pinta(A, 0, 0, 1 + e * 0.9, 1 - limitar(e * 1.5 - 0.25));
     } else {
       const e = curva.entrarSair(p), dy = mistura(H, -H, e);
-      if (dy > 0) pinta(A); else { pinta(B); }
-      if (dy > 0) { ctx.fillStyle = proj.marca.cor; ctx.fillRect(0, dy, W, H); }
-      else { ctx.fillStyle = proj.marca.cor; ctx.fillRect(0, dy, W, H); }
+      pinta(dy > 0 ? A : B);
+      ctx.fillStyle = proj.marca.cor; ctx.fillRect(0, dy, W, H);
     }
   }
 

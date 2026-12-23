@@ -65,11 +65,17 @@
     });
     let falha = null;
     const erro = e => { falha = falha || e; };
-    const ve = new VideoEncoder({ output: (c, m) => mux.addVideoChunk(c, m), error: erro });
-    let ae = null;
+    // Um erro dentro da saída não chega ao `error` do codificador: sem isto, o arquivo sairia incompleto em silêncio.
+    const saida = grava => (c, m) => { try { grava(c, m); } catch (e) { erro(e); } };
+    const ve = new VideoEncoder({ output: saida((c, m) => mux.addVideoChunk(c, m)), error: erro });
+    let ae = null, somDesde = null;
     try {
       ve.configure(v);
-      if (som) { ae = new AudioEncoder({ output: (c, m) => mux.addAudioChunk(c, m), error: erro }); ae.configure(a); }
+      if (som) {
+        // O AAC tem um atraso interno e o primeiro bloco pode vir com tempo negativo, que o MP4 não aceita.
+        ae = new AudioEncoder({ output: saida((c, m) => { somDesde ??= c.timestamp; mux.addAudioChunk(c, m, c.timestamp - somDesde); }), error: erro });
+        ae.configure(a);
+      }
       // O som entra junto com a imagem, para o arquivo sair intercalado.
       let pos = 0;
       const gravarSom = ate => {
