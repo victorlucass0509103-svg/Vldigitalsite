@@ -52,8 +52,8 @@ export class Projeto {
   agendar() { this.emitir('salvo', 'Salvando…'); clearTimeout(this.tempo); this.tempo = setTimeout(() => this.salvar(), 900); }
   async salvar() {
     clearTimeout(this.tempo); this.tempo = 0; if (!this.sujo) return; this.sujo = false; const comp = structuredClone(this.comp); let mini = null; try { mini = this.app.miniatura?.(comp, this); } catch (e) { console.warn(e); }
-    try { await this.gravar(comp, mini); this.mini = mini || this.mini; navigator.storage?.persist?.(); this.emitir('salvo', 'Salvo neste navegador'); }
-    catch (e) { this.sujo = true; this.emitir('salvo', 'Não foi possível salvar'); this.app.erroSalvar?.(e); }
+    try { await this.gravar(comp, mini); this.mini = mini || this.mini; this.falhou = false; navigator.storage?.persist?.(); this.emitir('salvo', 'Salvo neste navegador'); }
+    catch (e) { this.sujo = this.falhou = true; this.emitir('salvo', 'Não foi possível salvar'); this.app.erroSalvar?.(e); }
   }
 }
 export const abrirRegistro = r => validar(r.comp, TIPOS);

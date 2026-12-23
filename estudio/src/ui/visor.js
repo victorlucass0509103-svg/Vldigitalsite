@@ -29,7 +29,9 @@ export class Visor {
   }
   nivel() { return this.qual === 'auto' ? 'media' : this.qual; }
   avisar(m) { this.aviso.hidden = !m; this.aviso.textContent = m; }
-  async abrir() { const { P } = this; this.pausado = true; this.avisar('Preparando a cena…'); await new Promise(r => requestAnimationFrame(() => setTimeout(r))); try { this.palco.usar(P.comp); await this.palco.preparar(); } catch (e) { console.error(e); this.avisar('Não consegui montar esta cena: ' + e.message); this.pausado = false; return; } this.pausado = false; this.avisar(''); this.escolher(); this.pintar(); }
+  async abrir() { const { P } = this; this.pausado = true; this.avisar('Preparando a cena…'); await new Promise(r => requestAnimationFrame(() => setTimeout(r))); try { this.palco.usar(P.comp); await this.palco.preparar(); } catch (e) { console.error(e); this.avisar('Não consegui montar esta cena: ' + e.message); this.pausado = false; return; } this.retomar(); }
+  /** Volta a desenhar depois de carregar ou exportar, já com o que mudou nesse meio-tempo. */
+  retomar() { this.pausado = false; this.avisar(''); this.atualizar(false); this.escolher(); }
   /** Chamado a cada mudança da composição. */
   atualizar(estrutura) { if (this.pausado) return; const { P } = this; if (this.palco.comp !== P.comp || this.palco.formato !== P.comp.formato) this.palco.usar(P.comp); else this.palco.sincronizar(); if (estrutura) { this.escolher(); this.palco.preparar().then(() => this.pintar()); } this.pintar(); }
 
@@ -63,7 +65,7 @@ export class Visor {
   desenhar() {
     if (this.pausado || !this.area.isConnected || this.render.perdido) return; const { w, h } = this.medir(), dpr = Math.min(2, devicePixelRatio || 1), k = dpr * (this.qual === 'baixa' ? 0.6 : 1) * (this.ed.relogio.ativo ? this.fator : 1), livre = this.vista !== 'camera', cam = livre ? this.orbita.object : null; this.dpr = dpr;
     if (cam === this.orto && cam) { const a = this.altO / 2; cam.top = a; cam.bottom = -a; cam.left = -a * w / h; cam.right = a * w / h; cam.updateProjectionMatrix(); }
-    this.render.tamanho(w * k, h * k); if (livre) { this.prepararTronco(); this.ajuda.children[0].visible = !this.palco.ordem.some(i => ['chao', 'sala', 'terreno', 'cidade', 'miniCidade'].includes(i.tipo) && i.item.dentro); } try { this.render.quadro(this.palco, this.P.t, { camera: cam, sobrepor: !livre }); } catch (e) { console.error(e); this.avisar('A cena não pôde ser desenhada: ' + e.message); return; }
+    this.render.tamanho(w * k, h * k); if (livre) { this.prepararTronco(); this.ajuda.children[0].visible = !this.palco.ordem.some(i => ['chao', 'sala', 'terreno', 'cidade', 'miniCidade'].includes(i.tipo) && i.item.dentro); } try { this.render.quadro(this.palco, this.P.t, { camera: cam, sobrepor: !livre }); if (this.falhou) { this.falhou = false; this.avisar(''); } } catch (e) { console.error(e); this.falhou = true; this.avisar('A cena não pôde ser desenhada: ' + e.message); return; }
     if (this.gizmo?.object) this.desenharGizmo(); this.pintarSobre(w, h, dpr); this.ed.aoDesenhar?.();
   }
   desenharGizmo() { const { render: R, gizmo } = this, r = R.r; if (this.vista === 'camera' && !this.palco.anim.porId.get(this.P.atual?.id)?.dentro) return; gizmo.camera = this.palco.camAtiva;

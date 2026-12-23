@@ -72,6 +72,7 @@ async function rota() {
   if (k === 'novo') { const q = [...MODELOS, ...CENAS].find(x => x.id === id) || await B.obter('meusModelos', id).catch(() => null); if (q) { await app.usar(q); return; } } else { const q = await B.obter('meusModelos', id).catch(() => null); if (q) { await app.editarModelo(q); return; } } await app.casa(true);
 }
 addEventListener('popstate', async () => { if (app.projeto) await app.projeto.salvar(); rota(); }); addEventListener('pagehide', () => app.projeto?.salvar()); document.addEventListener('visibilitychange', () => { if (document.hidden) app.projeto?.salvar(); });
+addEventListener('beforeunload', e => { if (app.projeto?.falhou) { e.preventDefault(); e.returnValue = ''; } }); // só quando o navegador não conseguiu salvar
 const vistos = new Set(), falhou = e => { const m = String(e?.message || e); if (vistos.has(m) || /ResizeObserver|AbortError|play\(\)/.test(m)) return; vistos.add(m); avisar(`Algo deu errado: ${m}. Seu projeto continua salvo.`, null, true); }; addEventListener('error', e => falhou(e.error || e.message)); addEventListener('unhandledrejection', e => falhou(e.reason));
 if (app.prefs.tl) document.documentElement.style.setProperty('--tl', `${app.prefs.tl}px`);
 window.MSX = app;

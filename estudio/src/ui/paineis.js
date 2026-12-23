@@ -6,13 +6,13 @@ import { PRESETS, aplicarPreset, demoPreset } from '../biblioteca/presets.js';
 import { LUZES, CAMERAS, aplicarLuzes, aplicarCamera, ambienteDe, trocarCenario, paletaDaCor } from '../biblioteca/direcao.js';
 import { TIPOS, MATERIAIS, completar, trocarMaterial } from '../motor/esquema.js';
 import { AMBIENTES } from '../motor/ambientes.js';
-import { el, icone, bi, botao, campoNum, campoCor, campoSim, campoTexto, chips, secao, menu, seg, avisar, escolherArquivo } from './dom.js';
+import { el, icone, bi, botao, campoNum, campoCor, campoSim, campoTexto, chips, secao, menu, seg, avisar, escolherArquivo, soLetras } from './dom.js';
 import { controle, sprite, porGrupo, campoArquivo, campoDoTipo } from './controles.js';
 import { cartao, abrirPrevia, quando, casaBusca } from './biblioteca.js';
 import { corTipo } from './timeline.js';
 
 const semAcento = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-class Painel { constructor(ed, titulo) { this.ed = ed; this.P = ed.P; this.titulo = titulo; this.el = el('div', { class: 'pn' }); this.leitores = []; } junta(c) { this.leitores.push(c); return c.el; } ler() { this.leitores.forEach(l => l.ler()); } refazer() {} busca(rot, fn) { return el('label', { class: 'busca' }, icone('busca', 15), el('input', { type: 'search', placeholder: rot, 'aria-label': rot, value: this.q || '', onkeydown: e => e.stopPropagation(), oninput: e => { this.q = e.target.value; fn(); } })); } }
+class Painel { constructor(ed, titulo) { this.ed = ed; this.P = ed.P; this.titulo = titulo; this.el = el('div', { class: 'pn' }); this.leitores = []; } junta(c) { this.leitores.push(c); return c.el; } ler() { this.leitores.forEach(l => l.ler()); } refazer() {} busca(rot, fn) { return el('label', { class: 'busca' }, icone('busca', 15), el('input', { type: 'search', placeholder: rot, 'aria-label': rot, value: this.q || '', onkeydown: soLetras, oninput: e => { this.q = e.target.value; fn(); } })); } }
 
 class Templates extends Painel {
   constructor(ed) { super(ed, 'Templates'); this.cat = ''; }

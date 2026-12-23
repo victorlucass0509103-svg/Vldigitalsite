@@ -4,7 +4,7 @@ import { MODIFICADORES, padraoMod } from '../motor/animador.js';
 import { FORMATOS, NOMES_COR } from '../motor/composicao.js';
 import { CURVAS, curva } from '../base/curvas.js';
 import { novoId } from '../base/nucleo.js';
-import { el, icone, bi, botao, campoNum, campoCor, campoOpcao, campoSim, campoTexto, chips, secao, prop, novoIdDom } from './dom.js';
+import { el, icone, bi, botao, campoNum, campoCor, campoOpcao, campoSim, campoTexto, chips, secao, prop, novoIdDom, soLetras } from './dom.js';
 import { controle, aparece, faixaDe } from './controles.js';
 import { corTipo, iconeTipo, aplicarTrecho, tc } from './timeline.js';
 
@@ -34,7 +34,7 @@ export class Inspetor {
   /* ---- camada ---- */
   camada(c) {
     const { P, ed } = this, d = TIPOS[c.tipo], C = () => P.camada(c.id), v = completar(c), grupos = new Map(); for (const f of d.campos) { if (!aparece(c, f, v)) continue; (grupos.get(f.g) || grupos.set(f.g, []).get(f.g)).push(f); }
-    const nome = el('input', { type: 'text', class: 'insp-nome', value: c.nome, 'aria-label': 'Nome da camada', onkeydown: e => { e.stopPropagation(); if (e.key === 'Enter') e.target.blur(); }, onchange: e => { const n = e.target.value.trim(); if (n) P.mudar('Renomear camada', () => { C().nome = n; }, { estrutura: true }); } });
+    const nome = el('input', { type: 'text', class: 'insp-nome', value: c.nome, 'aria-label': 'Nome da camada', onkeydown: e => { soLetras(e); if (e.key === 'Enter') e.target.blur(); }, onchange: e => { const n = e.target.value.trim(); if (n) P.mudar('Renomear camada', () => { C().nome = n; }, { estrutura: true }); } });
     const topo = el('header', { class: 'insp-topo' }, el('i', { class: 'tipo', style: `color:${corTipo(c.tipo)}` }, icone(iconeTipo(c.tipo), 18)), el('div', {}, nome, el('span', {}, d.rot)), bi('copiar', 'Duplicar (Ctrl D)', () => ed.duplicar()), bi('lixo', 'Apagar (Delete)', () => ed.apagar()));
     const partes = [topo]; if (P.gravando) partes.push(el('p', { class: 'nota rec' }, 'Gravando: mudar uma propriedade animada cria um keyframe em ', el('b', { class: 'mono' }, tc(P.t, P.comp.fps)), '.')); if (ed.visor.palco.erros.has(c.id)) partes.push(el('p', { class: 'nota erro' }, 'Esta camada não pôde ser desenhada: ' + ed.visor.palco.erros.get(c.id)));
     if (['texto3d', 'texto2d'].includes(c.tipo)) partes.push(el('p', { class: 'dica' }, 'Use *asteriscos* para destacar uma palavra e {n} para um número animado.'));

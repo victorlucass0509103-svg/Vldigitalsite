@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { num, cor, opc, sim, grupo, tipo } from './esquema.js';
 import { Pintura, propsMaterial } from './materiais.js';
-import { torno, tubo, juntar, mover, superficie, extrudar, retangulo } from './geometria.js';
+import { torno, juntar, superficie, extrudar, retangulo } from './geometria.js';
 import { RUIDO } from './glsl.js';
 import { semear, ruido1 } from '../base/ruido.js';
 import { limitar } from '../base/nucleo.js';

@@ -42,6 +42,8 @@ export function menu(x, y, itens) {
   document.body.append(m); const r = m.getBoundingClientRect(); m.style.left = Math.min(x, innerWidth - r.width - 8) + 'px'; m.style.top = Math.min(y, innerHeight - r.height - 8) + 'px'; addEventListener('pointerdown', fora, true); addEventListener('keydown', tecla, true); m.querySelector('button:not(:disabled)')?.focus(); return fecha;
 }
 
+/* Digitar em um campo não aciona os atalhos do editor; combinações com Ctrl passam, para Ctrl+S e Ctrl+E funcionarem em qualquer lugar. */
+export const soLetras = e => { if (!e.ctrlKey && !e.metaKey) e.stopPropagation(); };
 /* ---- campos ----
    Cada campo devolve { el, ler } : `ler` atualiza o que aparece quando o valor muda por fora (keyframe, desfazer, arrastar na cena). */
 const fmt = (v, passo) => { const c = passo >= 1 ? 0 : passo >= 0.1 ? 1 : passo >= 0.01 ? 2 : 3; return String(+(+v).toFixed(c)).replace('.', ','); };
@@ -52,7 +54,7 @@ export function campoNum(rot, { min, max, faixa, passo = 0.01, valor, mudar, sol
   const lim = n => Math.min(max, Math.max(min, n)), pinta = () => { if (document.activeElement !== cx) cx.value = fmt(v, passo) + fim; if (bar) { bar.value = v; bar.style.setProperty('--p', `${Math.min(100, Math.max(0, (v - bar.min) / (bar.max - bar.min) * 100))}%`); } };
   const poe = (n, final) => { v = lim(+n.toFixed(5)); pinta(); mudar(v); if (final) solta(); };
   cx.addEventListener('focus', () => { cx.value = fmt(v, passo); cx.select(); }); cx.addEventListener('blur', () => { const n = lerNum(cx.value); if (n !== null && fmt(n, passo) !== fmt(v, passo)) poe(n, true); setTimeout(pinta); });
-  cx.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') cx.blur(); if (e.key === 'Escape') { cx.value = fmt(v, passo); cx.blur(); } if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const base = Math.max(passo, (z - a) / 200); poe(v + (e.key === 'ArrowUp' ? 1 : -1) * base * (e.shiftKey ? 10 : 1), true); cx.value = fmt(v, passo); } });
+  cx.addEventListener('keydown', e => { soLetras(e); if (e.key === 'Enter') cx.blur(); if (e.key === 'Escape') { cx.value = fmt(v, passo); cx.blur(); } if (e.key === 'ArrowUp' || e.key === 'ArrowDown') { e.preventDefault(); const base = Math.max(passo, (z - a) / 200); poe(v + (e.key === 'ArrowUp' ? 1 : -1) * base * (e.shiftKey ? 10 : 1), true); cx.value = fmt(v, passo); } });
   if (bar) { bar.addEventListener('input', () => poe(+bar.value)); bar.addEventListener('change', () => solta()); bar.addEventListener('dblclick', () => cx.focus()); }
   const rotulo = el('label', { htmlFor: id, class: 'arrasta', title: 'Arraste para os lados para mudar' }, rot); let x0 = null, v0 = 0, andou = false; const porPx = Math.max(passo, (z - a) / 400);
   rotulo.addEventListener('pointerdown', e => { if (e.button) return; x0 = e.clientX; v0 = v; andou = false; rotulo.setPointerCapture(e.pointerId); }); rotulo.addEventListener('pointermove', e => { if (x0 === null || (!andou && Math.abs(e.clientX - x0) < 3)) return; andou = true; poe(Math.round((v0 + (e.clientX - x0) * porPx * (e.shiftKey ? 5 : 1)) / passo) * passo); });
@@ -72,7 +74,7 @@ export function campoOpcao(rot, { op, valor, mudar, grupos }) {
 }
 export function campoSim(rot, { valor, mudar }) { const c = el('input', { type: 'checkbox', role: 'switch', onchange: e => mudar(e.target.checked) }), ler = () => { c.checked = !!valor(); }; ler(); return { el: el('label', { class: 'cp sim' }, el('span', {}, rot), c), ler }; }
 export function campoTexto(rot, { valor, mudar, area, dica, solta = () => {} }) {
-  const id = novoIdDom(), t = el(area ? 'textarea' : 'input', { id, ...(area ? { rows: 2 } : { type: 'text' }), oninput: e => mudar(e.target.value), onchange: () => solta(), onkeydown: e => e.stopPropagation() }), ler = () => { if (document.activeElement !== t) t.value = valor() ?? ''; }; ler();
+  const id = novoIdDom(), t = el(area ? 'textarea' : 'input', { id, ...(area ? { rows: 2 } : { type: 'text' }), oninput: e => mudar(e.target.value), onchange: () => solta(), onkeydown: soLetras }), ler = () => { if (document.activeElement !== t) t.value = valor() ?? ''; }; ler();
   return { el: el('div', { class: 'cp tx' }, el('label', { htmlFor: id }, rot), t, dica && el('p', { class: 'dica' }, dica)), ler };
 }
 export function chips(op, { valor, mudar, rot }) { const c = el('div', { class: 'chips', role: 'group', 'aria-label': rot }, op.map(([v, r, ic]) => el('button', { type: 'button', 'data-v': v, onclick: () => { mudar(v); ler(); } }, ic && icone(ic, 14), r))), ler = () => c.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(valor?.() ?? '') === b.dataset.v)); ler(); return { el: c, ler }; }

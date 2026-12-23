@@ -46,10 +46,11 @@ Testes, na pasta `tests/estudio`:
 
 ```
 node --test motor.test.cjs nucleo.test.js
-node msx.e2e.cjs <biblioteca|personalizar|visor|timeline|arquivos|exportar|exportar2|reserva|celular>
+node msx.e2e.cjs <biblioteca|personalizar|visor|timeline|arquivos|exportar|exportar2|reserva|celular|robusto>
 node cores.e2e.cjs
 node fluxo.e2e.js <v|q|h>      # Modo rápido
 node gravacao.e2e.js
+node migracao.e2e.cjs <pasta da versão antiga>
 ```
 
 ### Criar um template
