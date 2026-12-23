@@ -47,3 +47,19 @@ Testes: `pip install pytest && python -m pytest`.
 ## Licenças
 
 Voz Kokoro: Apache 2.0. Fontes Lilita One e Nunito: SIL OFL (`palco/fontes/LICENCAS.txt`). Efeitos e trilha são sintetizados pelo próprio programa.
+
+## Histórias em animação 2D (`historias/`)
+
+Dez histórias de cerca de 83 segundos: A1 a A5 (creme dental) e B1 a B5 (escova elétrica de limpeza).
+
+| Arquivo | Conteúdo |
+|---|---|
+| `motor.js`, `personagem.js`, `cenarios.js`, `objetos.js` | desenho em canvas, elenco, cenários e objetos |
+| `comuns.js` | cenas repetidas (celular, balança, caixa, chamada) e demonstrações dos produtos |
+| `historias_a.js`, `historias_b.js` | falas, cenas e etiquetas de cada história |
+| `narrar.py`, `esticar.py`, `alinhar.py` | voz, respiros e tempo de cada palavra |
+| `trilha.py`, `render.py` | música, efeitos e MP4 |
+
+Dependências extras: `supertonic`, `praat-parselmouth`, `soundfile`; para o alinhamento, `torch`, `torchaudio`, `transformers` e `librosa`.
+
+A escova é uma ilustração genérica do tipo "9 em 1". Confira se o anúncio escolhido tem as mesmas funções antes de publicar. Voz Supertonic 3 (licença OpenRAIL-M), fonte Anton (SIL OFL).
