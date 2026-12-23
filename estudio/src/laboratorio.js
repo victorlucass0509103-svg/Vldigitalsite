@@ -1,4 +1,4 @@
-/* Entrada usada só nos testes: expõe o motor no window. */
+/* Entrada usada só pelos testes e pela geração de miniaturas: expõe o motor no window. */
 import * as THREE from 'three';
 import './motor/elementos.js';
 import './motor/mundos.js';
@@ -20,3 +20,8 @@ import { PRESETS, aplicarPreset } from './biblioteca/presets.js';
 Object.assign(window.LAB, { CENARIOS, PRESETS, aplicarPreset });
 import { MODELOS, CENAS, CATEGORIAS, criarDeModelo } from './biblioteca/modelos.js';
 Object.assign(window.LAB, { MODELOS, CENAS, CATEGORIAS, criarDeModelo });
+import { ELEMENTOS, inserir, cenas2d } from './biblioteca/elementos.js';
+import { LUZES, CAMERAS, aplicarLuzes, aplicarCamera, trocarCenario } from './biblioteca/direcao.js';
+import { RenderReserva } from './motor/reserva.js';
+import * as exportacao from './motor/exportacao.js';
+Object.assign(window.LAB, { ELEMENTOS, inserir, cenas2d, LUZES, CAMERAS, aplicarLuzes, aplicarCamera, trocarCenario, RenderReserva, exportacao });

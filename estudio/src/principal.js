@@ -1,0 +1,77 @@
+/* Entrada do Motion Studio X: navegação entre biblioteca e editor, arquivos, marca e preferências. */
+import './motor/elementos.js';
+import './motor/mundos.js';
+import './motor/objetos.js';
+import './motor/camada2d.js';
+import { Render } from './motor/render.js';
+import { RenderReserva } from './motor/reserva.js';
+import { Midias } from './motor/midias.js';
+import { TIPOS } from './motor/esquema.js';
+import { montar, duplicarComposicao, validar } from './motor/composicao.js';
+import { MODELOS, CENAS, criarDeModelo } from './biblioteca/modelos.js';
+import { converterRapido } from './biblioteca/converter.js';
+import { novoId } from './base/nucleo.js';
+import { Projeto } from './ui/projeto.js';
+import { Biblioteca } from './ui/biblioteca.js';
+import { Editor } from './ui/editor.js';
+import { Previa } from './ui/previa.js';
+import { el, botao, janela, avisar, baixar, nomeArquivo, escolherArquivo } from './ui/dom.js';
+
+const raiz = document.getElementById('app'), B = window.Banco, CHAVE = 'msx-prefs', paraUrl = b => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => erro(r.error); r.readAsDataURL(b); });
+/** Situação do WebGL 2: '' se está bom, 'lento' se é emulado por software, 'sem' se não existe. */
+function situacaoWebgl() { try { const c = document.createElement('canvas'), g = c.getContext('webgl2'); if (!g) return 'sem'; const d = g.getExtension('WEBGL_debug_renderer_info'), n = d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : ''; g.getExtension('WEBGL_lose_context')?.loseContext(); return /swiftshader|llvmpipe|software|basic render/i.test(n) ? 'lento' : ''; } catch (e) { return 'sem'; } }
+
+const app = {
+  prefs: (() => { try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch (e) { return {}; } })(), midias: new Midias(B), marca: null, webgl: situacaoWebgl(), tela: null,
+  guardarPref(k, v) { this.prefs[k] = v; try { localStorage.setItem(CHAVE, JSON.stringify(this.prefs)); } catch (e) { /* sem armazenamento: vale só nesta visita */ } },
+  criarRender(op) { if (this.webgl !== 'sem') { try { return new Render(op); } catch (e) { console.warn('WebGL:', e); this.webgl = 'sem'; this.avisarReserva(); } } return new RenderReserva(op); },
+  batidas: comp => (comp.musica ? window.Som.batidasDoVideo(comp.musica) : []),
+  avisarReserva() { avisar('Modo de reserva: este navegador está sem WebGL 2. Textos, formas e camadas 2D funcionam; reflexos, vidro, partículas e efeitos de lente não aparecem.', null, true); },
+
+  /* ---- composições ---- */
+  compDe(m) { const c = m.comp ? duplicarComposicao(m.comp, m.nome) : criarDeModelo(m); if (this.marca) c.marca = { ...this.marca, ...(m.comp?.marca?.logo ? m.comp.marca : {}) }; return c; },
+  async usar(m, pronta) { const c = pronta || this.compDe(m); c.id = novoId(); c.criado = Date.now(); await this.abrir(new Projeto(c, this), `#novo=${m.id}`); },
+  async novo(formato) { const c = montar({ nome: 'Sem título', formato, desenho: formato, duracao: 6, marca: this.marca }, k => { k.amb({ env: 'estudio', fundo: 'brilho' }); k.cam({ z: 12, y: 0.4 }); k.luz('Luz principal', { tipoLuz: 'direcional', int: 2.2, x: -5, y: 7, z: 6, sombra: true }); }); await this.abrir(new Projeto(c, this), '#'); this.tela.painel?.('elementos'); },
+  async abrir(p, hash) { this.tela?.desmontar?.(); this.tela?.destruir?.(); window.Som.parar(); this.projeto = p; if (location.hash !== hash) history.pushState(null, '', hash); const e = this.tela = new Editor(this, p); await e.montar(raiz); p.em('salvo', m => { if (p.modelo || !/^Salvo/.test(m)) return; const h = `#p=${p.comp.id}`; if (location.hash !== h) history.replaceState(null, '', h); }); return e; },
+  async abrirProjeto(id) { let r = null; try { r = await B.obter('composicoes', id); } catch (e) { console.warn(e); } if (!r) { avisar('Este projeto não está neste navegador.', null, true); await this.casa(true); return; } try { const p = new Projeto(validar(r.comp, TIPOS), this); p.registro = r; p.mini = r.mini; await this.abrir(p, `#p=${id}`); } catch (e) { console.error(e); avisar(`Não consegui abrir o projeto: ${e.message}`, null, true); await this.casa(true); } },
+  /** Editar um template próprio: as mudanças são gravadas nele, e não em Meus projetos. */
+  async editarModelo(m) { const p = new Projeto(validar(m.comp, TIPOS), this); p.modelo = m; p.mini = m.mini; p.gravar = (comp, mini) => B.salvar('meusModelos', Object.assign(m, { comp, nome: comp.nome, dur: comp.duracao, formato: comp.formato, mini: mini || m.mini })); await this.abrir(p, `#modelo=${m.id}`); },
+  miniatura(comp, p) { const e = this.tela, agora = performance.now(); if (!(e instanceof Editor) || e.P !== p || e.relogio.ativo) return null; if (p.mini && agora - (p.capturada || 0) < 8000) return null; p.capturada = agora; return e.visor.captura(); },
+  erroSalvar(e) { avisar(e?.name === 'QuotaExceededError' ? 'O espaço deste navegador acabou. Baixe o arquivo do projeto e apague projetos ou mídias antigas.' : 'O navegador não deixou salvar. Baixe o arquivo do projeto para não perder o trabalho.', { rot: 'Baixar', fn: () => this.baixarProjeto(this.projeto.comp) }, true); },
+  async casa(substituir) { if (this.projeto) await this.projeto.salvar(); this.projeto = null; this.tela?.destruir?.(); this.tela?.desmontar?.(); window.Som.parar(); if (location.hash) history[substituir ? 'replaceState' : 'pushState'](null, '', location.pathname + location.search); document.title = 'Motion Studio X | VL Digital'; this.bib ||= new Biblioteca(this); this.tela = this.bib; await this.bib.montar(raiz); },
+
+  /* ---- arquivos ---- */
+  async guardar(arq) {
+    if (arq.size > 150e6) { avisar('Arquivo grande demais: o limite é 150 MB.', null, true); return null; } let a = arq; const nome = arq.name;
+    if (arq.type.startsWith('image/') && !/svg/.test(arq.type)) { try { const b = await createImageBitmap(arq), k = 3000 / Math.max(b.width, b.height); if (k < 1) { const c = document.createElement('canvas'); c.width = Math.round(b.width * k); c.height = Math.round(b.height * k); const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(b, 0, 0, c.width, c.height); a = await new Promise(ok => c.toBlob(ok, 'image/webp', 0.93)) || arq; } b.close(); } catch (e) { avisar(`Não consegui ler “${nome}” como imagem.`, null, true); return null; } }
+    try { return await this.midias.guardar(a, nome); } catch (e) { this.erroSalvar(e); return null; }
+  },
+  async salvarComoModelo(comp, mini) {
+    const nome = el('input', { type: 'text', id: 'mod-n', value: comp.nome, required: true }), desc = el('input', { type: 'text', id: 'mod-d', maxLength: 140, placeholder: 'Para que serve' }), d = janela('Salvar como template', el('form', { class: 'form', onsubmit: async e => { e.preventDefault(); const c = duplicarComposicao(comp, nome.value.trim() || comp.nome); await B.salvar('meusModelos', { id: 'meu-' + c.id, nome: c.nome, cat: 'Meus templates', desc: desc.value.trim() || 'Template próprio.', dur: c.duracao, formato: c.formato, capa: c.duracao * 0.5, comp: c, mini: mini || await this.previa.miniatura(c, c.duracao * 0.5), criado: Date.now() }).then(() => avisar(`“${c.nome}” está em Meus templates.`)).catch(q => this.erroSalvar(q)); d.close(); } }, el('label', { htmlFor: 'mod-n' }, 'Nome'), nome, el('label', { htmlFor: 'mod-d' }, 'Descrição'), desc, el('div', { class: 'jan-pe' }, botao('Cancelar', () => d.close()), el('button', { type: 'submit', class: 'bt pri' }, 'Salvar template')))); nome.select(); return new Promise(ok => d.addEventListener('close', () => ok()));
+  },
+  async duplicarModelo(m) { try { const nomes = new Set((await B.listar('meusModelos')).map(x => x.nome)); let nome = `${m.nome} (cópia)`, i = 2; while (nomes.has(nome)) nome = `${m.nome} (cópia ${i++})`; const c = m.comp ? duplicarComposicao(m.comp, nome) : Object.assign(criarDeModelo(m), { nome }), r = { id: 'meu-' + novoId(), nome, cat: 'Meus templates', desc: m.desc, dur: c.duracao, formato: c.formato, capa: m.capa ?? c.duracao * 0.5, comp: c, mini: m.mini || `miniaturas/${m.id}.webp`, criado: Date.now() }; await B.salvar('meusModelos', r); return r; } catch (e) { this.erroSalvar(e); return null; } },
+  async duplicarProjeto(p) { const c = duplicarComposicao(p.comp); await B.salvar('composicoes', { id: c.id, nome: c.nome, criado: c.criado, alterado: Date.now(), mini: p.mini, comp: c }); avisar(`“${c.nome}” criado.`); },
+  /** Arquivo .msx: a composição e, junto, todo arquivo que ela usa. */
+  async baixarProjeto(comp) { const refs = [...new Set(JSON.stringify(comp).match(/m:[a-z0-9-]+/g) || [])], midias = []; for (const id of refs) { const r = await this.midias.registro(id).catch(() => null); if (r) midias.push({ id, nome: r.nome, tipo: r.tipo || r.blob.type, dados: await paraUrl(r.blob) }); } baixar(new Blob([JSON.stringify({ formato: 'motion-studio-x', versao: 1, composicao: comp, midias })], { type: 'application/json' }), nomeArquivo(comp.nome, 'msx')); avisar(refs.length > midias.length ? 'Arquivo baixado, mas alguma mídia não estava neste navegador e ficou de fora.' : 'Projeto baixado. Para abrir em outro computador, use Importar.'); },
+  async importar(arq) {
+    if (!arq) [arq] = await escolherArquivo('.msx,.json,application/json'); if (!arq) return;
+    try { let d; try { d = JSON.parse(await arq.text()); } catch (e) { throw new Error('o arquivo está incompleto ou não é um projeto.'); } if (d.formato !== 'motion-studio-x') throw new Error('o arquivo não é um projeto do Motion Studio X.'); const c = validar(d.composicao, TIPOS); for (const m of Array.isArray(d.midias) ? d.midias : []) { if (!/^m:[a-z0-9-]+$/.test(m.id) || !/^data:/.test(m.dados) || await B.obter('midias', m.id)) continue; await B.salvar('midias', { id: m.id, nome: String(m.nome), tipo: m.tipo, blob: await (await fetch(m.dados)).blob(), criado: Date.now() }); } c.id = novoId(); await B.salvar('composicoes', { id: c.id, nome: c.nome, criado: Date.now(), alterado: Date.now(), mini: null, comp: c }); await this.abrirProjeto(c.id); avisar(`“${c.nome}” importado.`); }
+    catch (e) { console.warn(e); avisar(`Não consegui importar: ${e.message}`, null, true); }
+  },
+  async converter(p) { try { const c = await converterRapido(p, this.midias); await B.salvar('composicoes', { id: c.id, nome: c.nome, criado: Date.now(), alterado: Date.now(), mini: null, comp: c }); await this.abrirProjeto(c.id); avisar('Cópia criada. O vídeo original continua no Modo rápido.'); } catch (e) { console.error(e); avisar(`Não consegui trazer este vídeo: ${e.message}`, null, true); } },
+
+  /* ---- marca padrão ---- */
+  async definirMarca(m) { if (!m) { this.marca = null; this.guardarPref('marca', null); return; } let logo = m.logo; if (/^m:/.test(logo)) { const r = await this.midias.registro(logo); logo = r ? await paraUrl(r.blob) : ''; } await B.salvar('marcas', { fonte: 'inter-tight', logoUmaCor: false, ...m, logo }); this.guardarPref('marca', m.id); this.marca = { id: m.id, nome: m.nome, cor: m.cor, logo: m.logo }; },
+  async carregarMarca() { if (!this.prefs.marca) return; try { const m = await B.obter('marcas', this.prefs.marca); if (!m) return; let { logo } = m; if (/^data:/.test(logo)) { const id = 'm:marca-' + m.id, novo = await (await fetch(logo)).blob(), r = await B.obter('midias', id); if (!r || r.blob.size !== novo.size) await B.salvar('midias', { id, nome: `Logo ${m.nome}`, tipo: novo.type, blob: novo, criado: Date.now() }); logo = id; } this.marca = { id: m.id, nome: m.nome, cor: m.cor, logo }; } catch (e) { console.warn(e); } },
+};
+app.previa = new Previa(app); app.midias.aoCarregar = () => { if (app.tela instanceof Editor) app.tela.visor.atualizar(false); };
+
+async function rota() {
+  const h = location.hash, m = /^#(p|novo|modelo)=(.+)$/.exec(h); if (!m) { await app.casa(true); return; } const [, k, id] = m; if (k === 'p') { await app.abrirProjeto(id); return; }
+  if (k === 'novo') { const q = [...MODELOS, ...CENAS].find(x => x.id === id) || await B.obter('meusModelos', id).catch(() => null); if (q) { await app.usar(q); return; } } else { const q = await B.obter('meusModelos', id).catch(() => null); if (q) { await app.editarModelo(q); return; } } await app.casa(true);
+}
+addEventListener('popstate', async () => { if (app.projeto) await app.projeto.salvar(); rota(); }); addEventListener('pagehide', () => app.projeto?.salvar()); document.addEventListener('visibilitychange', () => { if (document.hidden) app.projeto?.salvar(); });
+const vistos = new Set(), falhou = e => { const m = String(e?.message || e); if (vistos.has(m) || /ResizeObserver|AbortError|play\(\)/.test(m)) return; vistos.add(m); avisar(`Algo deu errado: ${m}. Seu projeto continua salvo.`, null, true); }; addEventListener('error', e => falhou(e.error || e.message)); addEventListener('unhandledrejection', e => falhou(e.reason));
+if (app.prefs.tl) document.documentElement.style.setProperty('--tl', `${app.prefs.tl}px`);
+window.MSX = app;
+app.carregarMarca().then(rota).then(() => { document.documentElement.dataset.pronto = '1'; if (app.webgl === 'sem') app.avisarReserva(); else if (app.webgl === 'lento' && !app.prefs.avisoLento) { app.guardarPref('avisoLento', 1); avisar('Seu navegador está desenhando 3D sem a placa de vídeo, então a prévia fica lenta. Ligue a “aceleração gráfica” nas configurações do navegador. A exportação funciona, só demora mais.', null, true); } });

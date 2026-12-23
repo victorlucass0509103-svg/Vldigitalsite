@@ -127,6 +127,8 @@ export class Render {
     u.uVinheta.value = e.vinheta; u.uGrao.value = e.grao; u.uAberr.value = e.aberr; u.uGlitch.value = e.glitch; u.uScan.value = e.scan; u.uSat.value = e.sat; u.uContr.value = e.contraste; u.uTemp.value = e.temp; u.uFlash.value = e.flash; u.uPreto.value = e.preto;
     this.tri_(p.lente, destino); this.r.setRenderTarget(null);
   }
+  /** Disposição dos planos devolvidos por `yuv`, no formato do VideoFrame. */
+  layout() { const W = this.w, H = this.h; return [{ offset: 0, stride: W }, { offset: W * H, stride: W }, { offset: W * H + W / 2, stride: W }]; }
   final() { return this.extra('final', () => alvo(this.w, this.h, { type: THREE.UnsignedByteType })); }
   /** Pixels RGBA do instante t, de cima para baixo. */
   pixels(palco, t, op = {}) {
@@ -141,5 +143,7 @@ export class Render {
     const y = this.extra('yuv', () => alvo(w / 4, h * 1.5, { type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter })); this.p.yuv.uniforms.tCor.value = f.texture; this.p.yuv.uniforms.uRes.value.set(w, h); this.tri_(this.p.yuv, y);
     this.r.readRenderTargetPixels(y, 0, 0, w / 4, h * 1.5, saida); this.r.setRenderTarget(null); return saida;
   }
+  /** Mostra no canvas o último quadro gerado por `pixels` ou `yuv` (acompanhamento da exportação). */
+  mostrar() { if (!this.rt?.final) return; this.p.soma.uniforms.uK.value = 1; this.p.soma.uniforms.tCor.value = this.rt.final.texture; this.tri_(this.p.soma, null, true); }
   liberar() { this.soltar(); this.r.dispose(); this.r.forceContextLoss?.(); }
 }

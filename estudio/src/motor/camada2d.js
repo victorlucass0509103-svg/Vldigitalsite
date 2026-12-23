@@ -12,7 +12,7 @@ const RAD = Math.PI / 180, TAU = Math.PI * 2;
 const LUGAR = grupo('Posição', [num('px', 'Posição X (%)', 0, -150, 150, 0.1), num('py', 'Posição Y (%)', 0, -150, 150, 0.1), num('rot', 'Rotação', 0, -3600, 3600, 0.5), num('esc', 'Escala', 1, 0, 20), num('op', 'Opacidade', 1, 0, 1)]);
 const por2d = (id, def) => tipo(id, { d2: true, criar: () => ({ aplicar() {}, liberar() {}, desenhar: def.desenhar }), ...def, campos: [...def.campos, ...LUGAR] });
 /** Leva o contexto para a posição da camada, com os ajustes do formato e dos modificadores. */
-function posicionar(c, k) { const { v, s, L } = k; c.translate((v.px + (L.x || 0)) / 100 * k.W + s.dx * 60, (v.py + (L.y || 0)) / 100 * k.H - s.dy * 60); c.rotate((v.rot + s.drz) * RAD); const e = v.esc * (L.e ?? 1) * s.de * (k.aj || 1); c.scale(e, e); c.globalAlpha = v.op * s.brilho; }
+function posicionar(c, k) { const { v, s, L } = k; c.translate((v.px + (L.x || 0)) / 100 * k.W + s.dx * 60, (v.py + (L.y || 0)) / 100 * k.H - s.dy * 60); c.rotate((v.rot + s.drz) * RAD); const e = v.esc * (L.e ?? 1) * s.de * (k.aj || 1); c.scale(e, e); k.matriz = c.getTransform(); c.globalAlpha = v.op * s.brilho; }
 
 por2d('texto2d', {
   rot: 'Texto 2D', g: 'Texto', campos: [
@@ -23,7 +23,7 @@ por2d('texto2d', {
   ],
   desenhar(c, k) {
     const { v, t, W } = k, f = FONTES[v.fonte] || FONTES['inter-tight'], texto = contarTexto(v), m = comporLetras(texto, { fonte: v.fonte, espaco: v.espaco, linha: v.linha, largura: v.larg / 100 * W / v.tam / (k.aj || 1) / (k.L.e || 1), alinha: v.alinha, caixa: v.caixa }), T = v.tam * m.escala, op0 = v.op;
-    posicionar(c, k); const uni = v.anUni, n = uni === 'letra' ? m.itens.length : uni === 'palavra' ? m.palavras : uni === 'linha' ? m.linhas : 1; k.saida = { w: m.W * T, h: m.H * T }; if (v.alinha !== 'centro') c.translate((v.alinha === 'esquerda' ? 1 : -1) * m.W * T / 2, 0);
+    posicionar(c, k); const uni = v.anUni, n = uni === 'letra' ? m.itens.length : uni === 'palavra' ? m.palavras : uni === 'linha' ? m.linhas : 1; k.saida = { w: m.W * T, h: m.H * T }; if (v.alinha !== 'centro') { c.translate((v.alinha === 'esquerda' ? 1 : -1) * m.W * T / 2, 0); k.matriz = c.getTransform(); }
     if (v.fita) { const q = limitar(v.an * 2) * (1 - limitar(v.sai * 2 - 1)), e = curva('expo.out')(q), w = m.W * T + v.folga * 2, h = m.H * T + v.folga * 1.7; c.fillStyle = v.corFita; c.beginPath(); c.roundRect(-w / 2, -h / 2, w * e, h, Math.min(v.cantoF, h / 2)); c.fill(); }
     const letras = (dx, dy, op, soCont, atraso) => {
       m.itens.forEach((q, j) => {

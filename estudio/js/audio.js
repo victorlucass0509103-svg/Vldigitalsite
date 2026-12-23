@@ -53,5 +53,11 @@
     f.start(0, m.inicio);
     return off.startRendering();
   }
-  window.Som = { criar, batidasDoVideo, tocar, parar, tempo, mixar };
+  /** Picos por segundo, para desenhar a forma de onda. */
+  async function picos(arquivo, porSeg = 60) {
+    const buf = await ler(arquivo), d = buf.getChannelData(0), passo = buf.sampleRate / porSeg, r = new Float32Array(Math.ceil(d.length / passo));
+    for (let i = 0; i < r.length; i++) { let m = 0; for (let j = Math.floor(i * passo), f = Math.min(d.length, j + passo); j < f; j += 4) m = Math.max(m, Math.abs(d[j])); r[i] = m; }
+    return r;
+  }
+  window.Som = { criar, batidasDoVideo, tocar, parar, tempo, mixar, picos, ler, contexto };
 })();

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { clone as clonarCena } from 'three/addons/utils/SkeletonUtils.js';
 import { num, cor, opc, sim, txt, mid, grupo, tipo, MATERIAIS } from './esquema.js';
@@ -84,7 +85,10 @@ tipo('produto', {
 });
 
 /* ---- modelo GLB/GLTF e HDR, opcionais ---- */
-Midias.leitores.glb = buf => new Promise((ok, erro) => new GLTFLoader().parse(buf, '', ok, e => erro(e instanceof Error ? e : new Error(String(e?.message || e)))));
+Midias.leitores.glb = buf => new Promise((ok, erro) => {
+  const falhou = e => { const m = String(e?.message || e); erro(new Error(/draco/i.test(m) ? 'Este modelo usa compressão Draco. Exporte de novo sem Draco (no Blender, desmarque "Compression").' : /buffer|fetch|load/i.test(m) ? 'Este .gltf depende de arquivos separados. Exporte como .glb, que leva tudo em um arquivo só.' : 'Não consegui ler este modelo 3D: ' + m)); };
+  try { new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(buf, '', ok, falhou); } catch (e) { falhou(e); }
+});
 Midias.leitores.hdr = async buf => { const l = new HDRLoader(); l.type = THREE.HalfFloatType; const d = l.parse(buf), t = new THREE.DataTexture(d.data, d.width, d.height, THREE.RGBAFormat, d.type); Object.assign(t, { mapping: THREE.EquirectangularReflectionMapping, colorSpace: THREE.LinearSRGBColorSpace, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, flipY: true, needsUpdate: true }); return t; };
 tipo('modelo', {
   rot: 'Modelo GLB', g: 'Importar', material: 'cromo', sombra: true, campos: grupo('Modelo', [mid('arquivo', 'Arquivo GLB ou GLTF', '.glb,.gltf', { leitor: 'glb' }), sim('trocarMat', 'Usar o material do estúdio', false, { refaz: true }), num('velA', 'Velocidade da animação', 1, 0, 4), num('clipe', 'Animação nº', 1, 1, 40, 1, { refaz: true, fixo: true })]),

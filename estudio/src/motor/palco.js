@@ -86,7 +86,8 @@ export class Palco {
     let tem = false; const curto = Math.min(this.F.W, this.F.H), u = Math.min(w, h) / curto;
     for (const i of this.ordem) {
       const d = TIPOS[i.tipo], { v, c, soma, dentro, lt } = i.item; if (!d?.d2 || !dentro || (v.op ?? 1) <= 0.002) continue; tem = true; ctx.save(); ctx.setTransform(u, 0, 0, u, w / 2, h / 2);
-      try { i.vivo.desenhar(ctx, { v, s: soma, t: lt * this.anim.ritmo, W: this.F.W, H: this.F.H, w, h, u, aj: this.ajuste2d, camada: c, comp: this.comp, palco: this, formato: this.formato, midias: this.midias, L: c.layout?.[this.formato] || {}, dur: c.fim - c.ini }); }
+      const k = { v, s: soma, t: lt * this.anim.ritmo, W: this.F.W, H: this.F.H, w, h, u, aj: this.ajuste2d, camada: c, comp: this.comp, palco: this, formato: this.formato, midias: this.midias, L: c.layout?.[this.formato] || {}, dur: c.fim - c.ini };
+      try { i.vivo.desenhar(ctx, k); i.caixa = k.saida && k.matriz ? { ...k.saida, m: k.matriz } : { w, h, m: new DOMMatrix([1, 0, 0, 1, w / 2, h / 2]), inteira: true }; }
       catch (e) { if (!this.erros.has(i.id)) { console.error(`Camada "${c.nome}":`, e); this.erros.set(i.id, e.message); } }
       ctx.restore();
     }
