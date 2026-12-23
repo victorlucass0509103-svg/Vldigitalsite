@@ -1,0 +1,9 @@
+/* Separa em uma pasta só o que o Motion Studio X precisa para rodar (sem o Modo rápido, sem código-fonte), pronta para hospedar como página do Claude.
+   Uso: node ferramentas/publicar.mjs <pasta de destino vazia> */
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const raiz = fileURLToPath(new URL('..', import.meta.url)), destino = path.resolve(process.argv[2] || ''); if (!process.argv[2] || (fs.existsSync(destino) && fs.readdirSync(destino).length)) { console.error('Informe uma pasta de destino nova ou vazia.'); process.exit(1); }
+let html = fs.readFileSync(path.join(raiz, 'index.html'), 'utf8'); const usados = new Set(['icone.svg', 'css/msx.css', 'css/fontes.css', ...[...html.matchAll(/(?:src|href)="([^":]+)"/g)].map(m => m[1])]);
+for (const m of fs.readFileSync(path.join(raiz, 'css/fontes.css'), 'utf8').matchAll(/url\(\.\.\/(fonts\/[^)]+)\)/g)) usados.add(m[1]); for (const f of fs.readdirSync(path.join(raiz, 'miniaturas'))) usados.add('miniaturas/' + f);
+html = html.replace('</title>', '</title>\n<meta name="claude:search" content="Motion Studio X, an animated video maker in Portuguese: a dark professional editor with a gallery of 3D motion templates and cinematic scenes. Pick a template, change its text, logo, colors, materials, lights and camera, edit keyframes on a timeline and export an MP4. Similar to After Effects, CapCut or Jitter.">');
+for (const f of usados) { const para = path.join(destino, f); fs.mkdirSync(path.dirname(para), { recursive: true }); if (f === 'index.html') continue; fs.copyFileSync(path.join(raiz, f), para); } fs.writeFileSync(path.join(destino, 'index.html'), html);
+const tudo = [...usados, 'index.html']; console.log(`${tudo.length} arquivos, ${(tudo.reduce((s, f) => s + fs.statSync(path.join(destino, f)).size, 0) / 1e6).toFixed(1)} MB em ${destino}`);

@@ -52,7 +52,7 @@ export class Projeto {
   agendar() { this.emitir('salvo', 'Salvando…'); clearTimeout(this.tempo); this.tempo = setTimeout(() => this.salvar(), 900); }
   async salvar() {
     clearTimeout(this.tempo); this.tempo = 0; if (!this.sujo) return; this.sujo = false; const comp = structuredClone(this.comp); let mini = null; try { mini = this.app.miniatura?.(comp, this); } catch (e) { console.warn(e); }
-    try { await this.gravar(comp, mini); this.mini = mini || this.mini; this.falhou = false; navigator.storage?.persist?.(); this.emitir('salvo', 'Salvo neste navegador'); }
+    try { await this.gravar(comp, mini); this.mini = mini || this.mini; this.falhou = false; navigator.storage?.persist?.()?.catch?.(() => {}); this.emitir('salvo', 'Salvo neste aparelho'); }
     catch (e) { this.sujo = this.falhou = true; this.emitir('salvo', 'Não foi possível salvar'); this.app.erroSalvar?.(e); }
   }
 }

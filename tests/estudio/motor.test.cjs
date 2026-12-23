@@ -4,13 +4,17 @@ require('../../estudio/js/nucleo.js');
 const src = path.resolve(__dirname, '../../estudio/src'), { buildSync } = require('../../estudio/node_modules/esbuild');
 const saida = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'msx-')), 'motor.cjs');
 buildSync({ stdin: { resolveDir: src, contents: `import './motor/elementos.js'; import './motor/mundos.js'; import './motor/objetos.js'; import './motor/camada2d.js'; import './motor/palco.js';
-  export * from './base/curvas.js'; export * from './motor/animador.js'; export * from './motor/composicao.js'; export * from './motor/esquema.js'; export * from './biblioteca/modelos.js'; export * from './biblioteca/presets.js'; export * from './biblioteca/paletas.js'; export { comporLetras, estadoLetra, FONTES } from './motor/letras.js'; export { disporTexto } from './motor/camada2d.js'; export { ELEMENTOS, inserir, cameraEm } from './biblioteca/elementos.js'; export { LUZES, CAMERAS, aplicarLuzes, aplicarCamera, trocarCenario, distanciar, paletaDaCor } from './biblioteca/direcao.js'; export { deslocarTrilha } from './ui/projeto.js'; export { aplicarTrecho } from './ui/timeline.js'; export { medidas } from './motor/exportacao.js';` }, bundle: true, platform: 'node', format: 'cjs', outfile: saida, logLevel: 'error' });
+  export * from './base/curvas.js'; export * from './motor/animador.js'; export * from './motor/composicao.js'; export * from './motor/esquema.js'; export * from './biblioteca/modelos.js'; export * from './biblioteca/presets.js'; export * from './biblioteca/paletas.js'; export { comporLetras, estadoLetra, FONTES } from './motor/letras.js'; export { disporTexto } from './motor/camada2d.js'; export { GEOS } from './motor/geometria.js'; export { ELEMENTOS, inserir, cameraEm } from './biblioteca/elementos.js'; export { LUZES, CAMERAS, aplicarLuzes, aplicarCamera, trocarCenario, distanciar, paletaDaCor } from './biblioteca/direcao.js'; export { deslocarTrilha } from './ui/projeto.js'; export { aplicarTrecho } from './ui/timeline.js'; export { medidas } from './motor/exportacao.js';` }, bundle: true, platform: 'node', format: 'cjs', outfile: saida, logLevel: 'error' });
 const M = require(saida), perto = (a, b, e = 1e-3) => assert.ok(Math.abs(a - b) <= e, `${a} deveria ser ${b}`);
 
 test('curvas começam em 0, terminam em 1 e seguem os nomes do GSAP', () => {
   for (const [c] of M.CURVAS) { assert.equal(M.curva(c)(0), 0, c); assert.equal(M.curva(c)(1), 1, c); }
   perto(M.curva('power1.out')(0.5), 0.75); perto(M.curva('power2.in')(0.5), 0.125); perto(M.curva('steps(4)')(0.6), 0.5); perto(M.curva('bezier(0.5,0,0.5,1)')(0.5), 0.5, 0.01);
   assert.ok(M.curva('back.out(1.7)')(0.6) > 1, 'back passa do alvo'); assert.ok(M.curva('elastic.out(1,0.35)')(0.15) > 1, 'elastic passa do alvo');
+});
+test('nenhuma camada mostra o nome interno da forma, sem acento', () => {
+  const internos = new Map(Object.entries(M.GEOS).filter(([k, g]) => !g.rot.toLowerCase().startsWith(k.toLowerCase())).map(([k, g]) => [k.toLowerCase(), g.rot]));
+  for (const m of [...M.MODELOS, ...M.CENAS]) for (const c of M.criarDeModelo(m).camadas) assert.ok(!internos.has(String(c.nome).toLowerCase()), `${m.id}: "${c.nome}" deveria ser "${internos.get(String(c.nome).toLowerCase())}"`);
 });
 test('trilha: segura antes e depois, interpola, respeita "hold" e mistura cores', () => {
   const k = [{ t: 1, v: 10 }, { t: 2, v: 20, e: 'none' }, { t: 3, v: 50, e: 'hold' }];

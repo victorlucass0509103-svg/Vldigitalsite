@@ -8,9 +8,25 @@ Suíte de motion design que roda no navegador, sem servidor. Abra `index.html` (
 2. Em **Personalizar**, troque textos, logo, cores, materiais, luz, câmera, velocidade e duração.
 3. Clique em **Exportar** e escolha formato, resolução e quadros por segundo.
 
-O projeto se salva sozinho **neste navegador, neste computador**. Para guardar fora daqui ou abrir em outra máquina, use *Projetos → Baixar arquivo* (`.msx`, com imagens, modelos e música dentro).
+O projeto se salva sozinho **neste navegador, neste aparelho**. Para guardar fora daqui ou passar do computador para o celular, use *Exportar → Projeto* (arquivo com imagens, modelos e música dentro) e, no outro aparelho, *Importar*.
 
 Aperte `?` no editor para ver os atalhos. O estúdio anterior continua em `rapido.html` (Modo rápido).
+
+## No celular
+
+Em telas pequenas o editor muda de disposição: vídeo em cima, controle de tempo no meio e painel embaixo.
+
+| Gesto | O que faz |
+|---|---|
+| Tocar em um objeto | seleciona e mostra Editar, Animar, Material, Duplicar e Apagar |
+| Arrastar o objeto | move |
+| Dois dedos | afastar aumenta, torcer gira |
+| Dois toques em um texto | edita o texto |
+| Segurar o dedo | abre o menu, no vídeo, nas camadas e na linha do tempo |
+| Puxar o título do painel | muda a altura; até embaixo, fecha |
+| Botão ao lado do tempo | abre a linha do tempo: arrastar rola, dois dedos dão zoom |
+
+Depois de exportar, toque em **Salvar no aparelho**. Deixe a tela ligada e o estúdio aberto até o vídeo terminar.
 
 ## Requisitos
 
@@ -40,6 +56,7 @@ npm install
 npm run construir      # gera dist/msx.js
 npm run observar       # refaz a cada mudança
 npm run miniaturas     # refaz as miniaturas (precisa do playwright)
+node ferramentas/publicar.mjs <pasta vazia>   # separa só o que precisa ir para o ar, sem o Modo rápido
 ```
 
 Testes, na pasta `tests/estudio`:

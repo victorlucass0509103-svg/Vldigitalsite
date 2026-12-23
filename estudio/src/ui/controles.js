@@ -57,7 +57,7 @@ export function campoArquivo(ed, rot, { valor, mudar, aceita = 'image/*' }) {
   const ler = async () => {
     const ref = valor(); if (caixa.dataset.ref === String(ref)) return; caixa.dataset.ref = String(ref); caixa.replaceChildren(el('button', { type: 'button', class: 'arq-b', onclick: pega }, icone('enviar', 15), ref ? 'Trocar arquivo' : 'Escolher arquivo'), ref ? bi('lixo', 'Remover arquivo', () => mudar('')) : ''); if (!ref) return;
     const reg = ref.startsWith('m:') ? await ed.app.midias.registro(ref) : null, nome = reg?.nome || (ref.startsWith('demo:') ? 'Imagem de exemplo' : 'Imagem'); if (caixa.dataset.ref !== String(ref)) return; const img = aceita.startsWith('image') || aceita.includes('svg') ? await ed.app.midias.carregar(ref) : null; if (caixa.dataset.ref !== String(ref)) return;
-    caixa.prepend(el('div', { class: 'arq-n' }, img ? el('img', { src: img.src, alt: '' }) : icone('midia', 18), el('span', {}, reg || !ref.startsWith('m:') ? nome : 'Arquivo não encontrado neste navegador')));
+    caixa.prepend(el('div', { class: 'arq-n' }, img ? el('img', { src: img.src, alt: '' }) : icone('midia', 18), el('span', {}, reg || !ref.startsWith('m:') ? nome : 'Arquivo não encontrado neste aparelho')));
   }; ler(); return { el: el('div', { class: 'cp arqc' }, el('span', { class: 'rot' }, rot), caixa), ler };
 }
 /** Formulário de uma das 12 cenas 2D, montado com os campos que ela declara. */

@@ -79,7 +79,29 @@ export function campoTexto(rot, { valor, mudar, area, dica, solta = () => {} }) 
 }
 export function chips(op, { valor, mudar, rot }) { const c = el('div', { class: 'chips', role: 'group', 'aria-label': rot }, op.map(([v, r, ic]) => el('button', { type: 'button', 'data-v': v, onclick: () => { mudar(v); ler(); } }, ic && icone(ic, 14), r))), ler = () => c.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(valor?.() ?? '') === b.dataset.v)); ler(); return { el: c, ler }; }
 export function secao(titulo, filhos, { aberta = true, acoes } = {}) { return el('details', { class: 'sec', open: aberta }, el('summary', {}, icone('direita', 13), el('span', {}, titulo), acoes), el('div', { class: 'sec-c' }, filhos)); }
-export function escolherArquivo(aceita, varios = false) { return new Promise(ok => { const i = el('input', { type: 'file', accept: aceita, multiple: varios, class: 'oculto', onchange: () => { ok([...i.files]); i.remove(); }, oncancel: () => { ok([]); i.remove(); } }); document.body.append(i); i.click(); }); }
+export function escolherArquivo(aceita, varios = false) { return new Promise(ok => { const i = el('input', { type: 'file', accept: toque() && /\.(msx|glb|hdr)/.test(aceita) ? undefined /* o celular esconde extensões que não conhece */ : aceita, multiple: varios, class: 'oculto', onchange: () => { ok([...i.files]); i.remove(); }, oncancel: () => { ok([]); i.remove(); } }); document.body.append(i); i.click(); }); }
+/** Tela de celular, em pé ou deitado: a interface troca a disposição. */
+export const pequeno = () => matchMedia('(max-width: 760px), (max-height: 520px)').matches;
+/** Aparelho de toque, sem mouse. */
+export const toque = () => matchMedia('(hover: none)').matches;
+/* Aberto como link do Claude, o navegador não deixa a página baixar arquivos sozinha: quem salva é o próprio aplicativo. */
+export const naClaude = typeof globalThis.claude?.use === 'function';
+let salvador = null; export const prepararEntrega = () => { if (naClaude) salvador ||= Promise.resolve(globalThis.claude.use('downloads')).catch(() => null); };
+const RECUSAS = { declined: '', host_unavailable: 'Este aplicativo não salva arquivos. Abra o mesmo link no navegador do celular para salvar.', too_large: 'O arquivo é grande demais para salvar por aqui. Exporte em 720p ou com qualidade menor.', rate_limited: 'Já existe um pedido para salvar aberto. Conclua-o e tente de novo.' };
+/** Entrega um arquivo à pessoa: baixa no navegador ou pede ao aplicativo. Devolve se deu certo. */
+export async function entregar(blob, nome) {
+  if (!naClaude) { baixar(blob, nome); return true; } prepararEntrega(); const s = await Promise.race([salvador, new Promise(r => setTimeout(r, 8000))]); if (!s) { avisar('Não consegui salvar por aqui. Abra o mesmo link no navegador e tente de novo.', null, true); return false; }
+  try { await s.save({ filename: nome, data: blob }); return true; } catch (e) { const m = RECUSAS[e?.code] ?? 'Não consegui salvar o arquivo. Tente de novo.'; if (m) avisar(m, null, true); return false; }
+}
+/** iPhone e iPad: ao salvar, o sistema abre a própria lista de destinos. */
+export const maca = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+/** Abre a folha de compartilhar do aparelho (Instagram, WhatsApp, Fotos), se ele aceitar o arquivo. */
+export const podeCompartilhar = (blob, nome) => { try { return !naClaude && toque() && !!navigator.canShare?.({ files: [new File([blob], nome, { type: blob.type })] }); } catch (e) { return false; } };
+export async function compartilhar(blob, nome) { try { await navigator.share({ files: [new File([blob], nome, { type: blob.type })] }); } catch (e) { if (e.name !== 'AbortError') avisar('O aparelho não deixou compartilhar. Use o botão de salvar.', null, true); } }
+/** Data URL para Blob sem usar a rede. */
+export function deUrl(u) { const i = u.indexOf(','), c = u.slice(5, i), tipo = c.split(';')[0] || 'application/octet-stream'; if (!/;base64/.test(c)) return new Blob([decodeURIComponent(u.slice(i + 1))], { type: tipo }); const b = atob(u.slice(i + 1)), a = new Uint8Array(b.length); for (let k = 0; k < b.length; k++) a[k] = b.charCodeAt(k); return new Blob([a], { type: tipo }); }
+/** No toque não existe botão direito: segurar o dedo parado faz o mesmo. */
+export function toqueLongo(e, alvo, fn) { if (e.pointerType === 'mouse') return; const x = e.clientX, y = e.clientY, outro = q => { if (q.pointerId !== e.pointerId) para(); }, para = () => { clearTimeout(t); for (const n of ['pointerup', 'pointercancel']) alvo.removeEventListener(n, para); alvo.removeEventListener('pointermove', move); alvo.removeEventListener('pointerdown', outro); }, move = q => { if (Math.hypot(q.clientX - x, q.clientY - y) > 9) para(); }, t = setTimeout(() => { para(); navigator.vibrate?.(12); fn(x, y); }, 480); for (const n of ['pointerup', 'pointercancel']) alvo.addEventListener(n, para); alvo.addEventListener('pointermove', move); alvo.addEventListener('pointerdown', outro); }
 export function baixar(blob, nome) { const u = URL.createObjectURL(blob); el('a', { href: u, download: nome }).click(); setTimeout(() => URL.revokeObjectURL(u), 60000); }
 export const nomeArquivo = (s, ext) => (String(s || 'video').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'video') + '.' + ext;
 export const calmo = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

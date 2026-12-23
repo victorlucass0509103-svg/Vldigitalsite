@@ -55,3 +55,16 @@ Botão que não faz nada; template que é só imagem; prévia diferente do arqui
 - **Marca padrão** fica no IndexedDB, junto da marca. No `localStorage` ela podia se perder ao recarregar logo depois de salvar.
 
 Limites conhecidos: GLB com compressão Draco não abre (o estúdio explica como exportar sem); não há edição de vídeo gravado por câmera; a velocidade em placas de vídeo reais não foi medida, porque o ambiente de desenvolvimento só tem emulação por software.
+
+## 7. Celular
+
+Pedido: "Quero acessar pelo celular". O primeiro teste mostrou que caber na tela não bastava: em um telefone de 390 px o vídeo tinha 150 px de largura e vários botões eram menores que um dedo.
+
+- **Disposição própria** até 760 px de largura ou 520 px de altura: o vídeo ocupa a largura toda, a linha do tempo vira uma barra e só abre quando a pessoa pede, revezando com o painel. As propriedades abrem no painel, sem gaveta por cima do vídeo.
+- **Gestos**: arrastar move, dois dedos escalam e giram, segurar abre o menu. Na linha do tempo, arrastar o vazio rola; mover uma camada exige tocá-la antes, para não estragar o tempo sem querer.
+- **Teclado**: ao digitar ficam só o vídeo e o campo, na metade de cima. Dentro de um aplicativo a página não fica sabendo que o teclado abriu, então a posição não depende disso.
+- **Tela cheia** cobre o editor quando o navegador não oferece o recurso, caso do iPhone.
+- **Salvar** no celular parte sempre de um toque. No link do Claude quem grava o arquivo é o próprio aplicativo (`claude.use('downloads')`), porque ali a página não pode baixar nada sozinha.
+- `ferramentas/publicar.mjs` separa só o necessário para ir ao ar.
+
+Verificado com toque emulado em telas de 320 a 412 px, em pé e deitado. Não foi testado em um aparelho físico: velocidade da exportação, codificador de vídeo do telefone e comportamento do teclado real ainda precisam dessa confirmação.

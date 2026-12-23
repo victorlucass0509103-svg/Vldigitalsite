@@ -85,6 +85,7 @@ tipo('produto', {
 });
 
 /* ---- modelo GLB/GLTF e HDR, opcionais ---- */
+MeshoptDecoder.ready?.catch?.(() => {}); // sem WebAssembly, só os GLB comprimidos deixam de abrir
 Midias.leitores.glb = buf => new Promise((ok, erro) => {
   const falhou = e => { const m = String(e?.message || e); erro(new Error(/draco/i.test(m) ? 'Este modelo usa compressão Draco. Exporte de novo sem Draco (no Blender, desmarque "Compression").' : /buffer|fetch|load/i.test(m) ? 'Este .gltf depende de arquivos separados. Exporte como .glb, que leva tudo em um arquivo só.' : 'Não consegui ler este modelo 3D: ' + m)); };
   try { new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parse(buf, '', ok, falhou); } catch (e) { falhou(e); }

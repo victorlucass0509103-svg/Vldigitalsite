@@ -1,5 +1,6 @@
 /* Templates profissionais. Cada um é uma composição completa e editável, escrita com o mesmo motor do editor.
    T(id, categoria, nome, descrição, { dur, pal, f: formato, capa: instante da miniatura }, monta) */
+import { GEOS } from '../motor/geometria.js';
 import { CENARIOS, poeira } from './cenarios.js';
 import { montar } from '../motor/composicao.js';
 
@@ -83,7 +84,7 @@ T('cube-wave', 'Abstract 3D', 'Cube Wave', 'Uma malha de blocos ondula como mar,
 });
 T('morphing-core', 'Abstract 3D', 'Morphing Core', 'Um núcleo iridescente muda de forma sem cortes.', { dur: 8, capa: 3.1, pal: { a: '#7cf5ff', b: '#a66bff', c: '#ff7ad9', t: '#ffffff', f: '#0a0718', g: '#2b1a5c' } }, k => {
   amb(k, { env: 'degrade', envInt: 0.95, fundo: 'brilho', f1: '@f', f2: '@g', bloom: 0.35 }); k.cam({ z: 11, fov: 36 }, { orbita: [[0, -14], [8, 14, 'sine.inOut']] }); chave(k, { int: 1.5 });
-  [['esfera', 'cubo', 0, 2], ['cubo', 'estrela', 2, 4], ['estrela', 'toro', 4, 6], ['toro', 'esfera', 6, 8]].forEach(([a, b, i, f]) => k.poe('forma', `${a[0].toUpperCase() + a.slice(1)} → ${b}`, { geo: a, morfAlvo: b, mat: 'cromoIris', rug: 0.1, e: 1.9 }, { morph: [[0.75, 0], [1.75, 1, 'power3.inOut']], ry: [[0, i * 45], [2, f * 45, 'none']], rx: [[0, i * 14], [2, f * 14, 'none']] }, { ini: i, fim: f })); k.poe('linha', 'Órbitas', { via: 'orbita', cn: 4, abre: 0.25, espL: 0.007, e: 2, brilho: 2.6, fluxo: 0.9 }, {}, { mods: [['girar', { vy: 22 }]] }); k.poe('particulas', 'Aura', { modo: 'esfera', n: 1500, tam: 0.026, raio: 3.3, turb: 0.7, brilho: 1.2 }); linha2(k, 'Sempre em transformação', { py: 40, tam: 44 }, { an: [[1, 0], [2, 1, 'none']] });
+  [['esfera', 'cubo', 0, 2], ['cubo', 'estrela', 2, 4], ['estrela', 'toro', 4, 6], ['toro', 'esfera', 6, 8]].forEach(([a, b, i, f]) => k.poe('forma', `${GEOS[a]?.rot || a} → ${GEOS[b]?.rot || b}`, { geo: a, morfAlvo: b, mat: 'cromoIris', rug: 0.1, e: 1.9 }, { morph: [[0.75, 0], [1.75, 1, 'power3.inOut']], ry: [[0, i * 45], [2, f * 45, 'none']], rx: [[0, i * 14], [2, f * 14, 'none']] }, { ini: i, fim: f })); k.poe('linha', 'Órbitas', { via: 'orbita', cn: 4, abre: 0.25, espL: 0.007, e: 2, brilho: 2.6, fluxo: 0.9 }, {}, { mods: [['girar', { vy: 22 }]] }); k.poe('particulas', 'Aura', { modo: 'esfera', n: 1500, tam: 0.026, raio: 3.3, turb: 0.7, brilho: 1.2 }); linha2(k, 'Sempre em transformação', { py: 40, tam: 44 }, { an: [[1, 0], [2, 1, 'none']] });
 });
 T('silk-ribbon', 'Abstract 3D', 'Silk Ribbon', 'Tecido de seda em ondas lentas, com brilho perolado.', { dur: 7, capa: 3.6, pal: { a: '#ff8a7a', b: '#7a3df0', c: '#ffd0a8', t: '#ffffff', f: '#2a0a3a', g: '#b0406f' } }, k => {
   amb(k, { env: 'poente', envInt: 1, fundo: 'degrade', f1: '@f', f2: '@g', fAng: 30, bloom: 0.3, vinheta: 0.3 }); k.cam({ z: 10, y: 0.6, fov: 36, abertura: 0.5 }, { x: [[0, -1.2], [7, 1.2, 'sine.inOut']] }); chave(k, { int: 1.8, cor: '#ffe6d6' });
