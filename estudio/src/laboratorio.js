@@ -1,0 +1,22 @@
+/* Entrada usada só nos testes: expõe o motor no window. */
+import * as THREE from 'three';
+import './motor/elementos.js';
+import './motor/mundos.js';
+import './motor/objetos.js';
+import './motor/camada2d.js';
+import { Palco } from './motor/palco.js';
+import { Render } from './motor/render.js';
+import { Midias } from './motor/midias.js';
+import * as comp from './motor/composicao.js';
+import { TIPOS } from './motor/esquema.js';
+import { MATERIAIS } from './motor/materiais.js';
+import { GEOS } from './motor/geometria.js';
+import { AMBIENTES } from './motor/ambientes.js';
+import { FUNDOS } from './motor/fundos.js';
+import { PARTICULAS } from './motor/particulas.js';
+Object.assign(window, { LAB: { THREE, Palco, Render, Midias, ...comp, TIPOS, MATERIAIS, GEOS, AMBIENTES, FUNDOS, PARTICULAS } });
+import { CENARIOS } from './biblioteca/cenarios.js';
+import { PRESETS, aplicarPreset } from './biblioteca/presets.js';
+Object.assign(window.LAB, { CENARIOS, PRESETS, aplicarPreset });
+import { MODELOS, CENAS, CATEGORIAS, criarDeModelo } from './biblioteca/modelos.js';
+Object.assign(window.LAB, { MODELOS, CENAS, CATEGORIAS, criarDeModelo });

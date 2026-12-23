@@ -1,0 +1,15 @@
+/* Todas as fontes são livres (OFL). Veja fonts/LICENCAS.md. */
+@font-face { font-family: "Inter Tight"; src: url(../fonts/inter-tight.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Manrope"; src: url(../fonts/manrope.woff2) format("woff2"); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: "Anton"; src: url(../fonts/anton.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Space Grotesk"; src: url(../fonts/space-grotesk.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Fraunces"; src: url(../fonts/fraunces.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Archivo Black"; src: url(../fonts/archivo-black.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Unbounded"; src: url(../fonts/unbounded.woff2) format("woff2"); font-weight: 200 900; font-display: swap; }
+@font-face { font-family: "Syne"; src: url(../fonts/syne.woff2) format("woff2"); font-weight: 400 800; font-display: swap; }
+@font-face { font-family: "Michroma"; src: url(../fonts/michroma.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Orbitron"; src: url(../fonts/orbitron.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url(../fonts/jetbrains-mono.woff2) format("woff2"); font-weight: 100 800; font-display: swap; }
+@font-face { font-family: "Cinzel"; src: url(../fonts/cinzel.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Playfair Display"; src: url(../fonts/playfair.woff2) format("woff2"); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Pacifico"; src: url(../fonts/pacifico.woff2) format("woff2"); font-weight: 400; font-display: swap; }

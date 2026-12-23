@@ -120,5 +120,5 @@
     await Promise.all([...srcs].filter(Boolean).map(D.carregar));
     D.limparMedidas();
   }
-  window.Motor = { FORMATOS, TRANSICOES, desenhar, preparar, paleta };
+  window.Motor = { FORMATOS, TRANSICOES, desenhar, preparar, paleta, fundo: pintarFundo };
 })();

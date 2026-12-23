@@ -1,0 +1,17 @@
+{
+  "name": "motion-studio-x",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Motion Studio X: suíte de motion design no navegador",
+  "scripts": {
+    "construir": "node ferramentas/construir.mjs",
+    "observar": "node ferramentas/construir.mjs --observar",
+    "miniaturas": "node ferramentas/miniaturas.cjs"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}
