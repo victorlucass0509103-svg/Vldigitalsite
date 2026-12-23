@@ -14,15 +14,22 @@ const por2d = (id, def) => tipo(id, { d2: true, criar: () => ({ aplicar() {}, li
 /** Leva o contexto para a posição da camada, com os ajustes do formato e dos modificadores. */
 function posicionar(c, k) { const { v, s, L } = k; c.translate((v.px + (L.x || 0)) / 100 * k.W + s.dx * 60, (v.py + (L.y || 0)) / 100 * k.H - s.dy * 60); c.rotate((v.rot + s.drz) * RAD); const e = v.esc * (L.e ?? 1) * s.de * (k.aj || 1); c.scale(e, e); k.matriz = c.getTransform(); c.globalAlpha = v.op * s.brilho; }
 
+/** Letras de uma camada de texto 2D. Texto trocado em template respeita o espaço do original e a borda do quadro. */
+export function disporTexto(v, camada, L, W, aj = 1, texto = v.texto) {
+  const un = W / 100 / v.tam / aj / (L.e || 1), op = { fonte: v.fonte, espaco: v.espaco, linha: v.linha, largura: v.larg * un, alinha: v.alinha, caixa: v.caixa }; if (!v.cabe || !camada.texto0) return comporLetras(texto, op);
+  const o = comporLetras(camada.texto0, op), lo = o.W * o.escala, h = o.linhas * o.escala, cx = v.px + (L.x || 0), lim = ((v.alinha === 'esquerda' ? 50 - cx : v.alinha === 'direita' ? 50 + cx : 2 * (50 - Math.abs(cx))) - 3) * un - (v.fita ? 2 * v.folga / v.tam : 0);
+  // Só a borda contém o texto se o original também cabia nela: letreiro que atravessa a tela continua atravessando.
+  const largura = lo <= lim && !camada.trilhas.px ? Math.max(lo, Math.min(op.largura, lim)) : op.largura; return comporLetras(texto, { ...op, largura, cabe: v.tam < 70 && h <= 1 ? 2 : h * 1.08 });
+}
 por2d('texto2d', {
   rot: 'Texto 2D', g: 'Texto', campos: [
-    ...grupo('Texto', [txt('texto', 'Texto', 'Seu texto', { area: true, refaz: false }), opc('fonte', 'Fonte', 'inter-tight', FONTES_OP), sim('caixa', 'Maiúsculas', false), num('tam', 'Tamanho', 120, 6, 900, 1), num('larg', 'Largura máxima (%)', 86, 5, 300, 1), opc('alinha', 'Alinhar', 'centro', [['esquerda', 'Esquerda'], ['centro', 'Centro'], ['direita', 'Direita']]), num('espaco', 'Espaço entre letras', 0, -0.2, 2, 0.005), num('linha', 'Altura da linha', 1.05, 0.6, 3, 0.01), num('num', 'Número (use {n} no texto)', 0, -1e9, 1e9, 1)]),
+    ...grupo('Texto', [txt('texto', 'Texto', 'Seu texto', { area: true, refaz: false }), opc('fonte', 'Fonte', 'inter-tight', FONTES_OP), sim('caixa', 'Maiúsculas', false), num('tam', 'Tamanho', 120, 6, 900, 1), num('larg', 'Largura máxima (%)', 86, 5, 300, 1), opc('alinha', 'Alinhar', 'centro', [['esquerda', 'Esquerda'], ['centro', 'Centro'], ['direita', 'Direita']]), num('espaco', 'Espaço entre letras', 0, -0.2, 2, 0.005), num('linha', 'Altura da linha', 1.05, 0.6, 3, 0.01), num('num', 'Número (use {n} no texto)', 0, -1e9, 1e9, 1), sim('cabe', 'Encolher para caber no lugar do original', true)]),
     ...grupo('Aparência', [cor('cor', 'Cor', '@t'), cor('corDest', 'Cor do destaque (*palavra*)', '@a'), sim('cheio', 'Preencher', true), num('contorno', 'Contorno', 0, 0, 30, 0.5), cor('corCont', 'Cor do contorno', '@a'), num('brilho2', 'Brilho', 0, 0, 80, 1), num('sombra2', 'Sombra', 0, 0, 80, 1), sim('fita', 'Fundo atrás do texto', false), cor('corFita', 'Cor do fundo', '@a'), num('cantoF', 'Cantos do fundo', 14, 0, 200, 1), num('folga', 'Folga do fundo', 26, 0, 200, 1)]),
     ...grupo('Repetir', [num('eco', 'Cópias', 0, 0, 20, 1), num('ecoY', 'Distância Y', 100, -600, 600, 1), num('ecoX', 'Distância X', 0, -600, 600, 1), num('ecoOp', 'Sumir por cópia', 0.18, 0, 1), sim('ecoCont', 'Cópias só com contorno', true)]),
     ...grupo('Animar letras', [num('an', 'Entrada', 1, 0, 1), num('sai', 'Saída', 0, 0, 1), opc('anEstilo', 'Estilo', 'subir', ESTILOS_LETRA), opc('anUni', 'Animar por', 'letra', UNIDADES), opc('anOrdem', 'Ordem', 'esq', ORDENS), num('anSobra', 'Defasagem entre letras', 1.4, 0, 8, 0.05), num('ondaL', 'Onda contínua', 0, 0, 1)]),
   ],
   desenhar(c, k) {
-    const { v, t, W } = k, f = FONTES[v.fonte] || FONTES['inter-tight'], texto = contarTexto(v), m = comporLetras(texto, { fonte: v.fonte, espaco: v.espaco, linha: v.linha, largura: v.larg / 100 * W / v.tam / (k.aj || 1) / (k.L.e || 1), alinha: v.alinha, caixa: v.caixa }), T = v.tam * m.escala, op0 = v.op;
+    const { v, t, W } = k, f = FONTES[v.fonte] || FONTES['inter-tight'], texto = contarTexto(v), m = disporTexto(v, k.camada, k.L, W, k.aj || 1, texto), T = v.tam * m.escala, op0 = v.op;
     posicionar(c, k); const uni = v.anUni, n = uni === 'letra' ? m.itens.length : uni === 'palavra' ? m.palavras : uni === 'linha' ? m.linhas : 1; k.saida = { w: m.W * T, h: m.H * T }; if (v.alinha !== 'centro') { c.translate((v.alinha === 'esquerda' ? 1 : -1) * m.W * T / 2, 0); k.matriz = c.getTransform(); }
     if (v.fita) { const q = limitar(v.an * 2) * (1 - limitar(v.sai * 2 - 1)), e = curva('expo.out')(q), w = m.W * T + v.folga * 2, h = m.H * T + v.folga * 1.7; c.fillStyle = v.corFita; c.beginPath(); c.roundRect(-w / 2, -h / 2, w * e, h, Math.min(v.cantoF, h / 2)); c.fill(); }
     const letras = (dx, dy, op, soCont, atraso) => {

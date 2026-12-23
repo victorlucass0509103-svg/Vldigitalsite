@@ -38,7 +38,16 @@ export function geoLetra(fonte, ch, prof, chanfro, inflar = 0) {
 }
 
 /** Quebra em linhas e posiciona cada letra. Medidas em emes. *palavra* marca destaque; \n força a quebra. */
-export function comporLetras(texto, { fonte = 'inter-tight', espaco = 0, linha = 1.05, largura = 99, alinha = 'centro', caixa = false }) {
+const compostas = new Map();
+/** Letras posicionadas. Com `cabe` (altura máxima, em linhas), o texto encolhe até o bloco caber: menor, entra mais por linha. */
+export function comporLetras(texto, op = {}) {
+  const chave = JSON.stringify([texto, op]); let r = compostas.get(chave); if (r) return r;
+  r = compor(texto, op); if (op.cabe) for (let s = 0.96; r.linhas * r.escala > op.cabe + 1e-3 && s > 0.1; s *= 0.96) { const q = compor(texto, { ...op, largura: (op.largura || 99) / s }); r = { ...q, escala: q.escala * s }; }
+  if (compostas.size > 600) compostas.clear(); compostas.set(chave, r); return r;
+}
+/** Altura que o texto original do template ocupava, com a folga que o tipo de texto permite. */
+export function alturaOriginal(original, op, folga) { const o = comporLetras(original, op), h = o.linhas * o.escala; return folga(h); }
+function compor(texto, { fonte = 'inter-tight', espaco = 0, linha = 1.05, largura = 99, alinha = 'centro', caixa = false }) {
   const f = fonteDe(fonte), extra = (FONTES[fonte]?.esp || 0) + espaco, larg = ch => glifo(fonte, ch)[0] / 1000, kern = (a, b) => (f.k[a + b] || 0) / 1000;
   let s = String(texto ?? ''); if (caixa) s = s.toUpperCase();
   const palavras = []; let dest = false;

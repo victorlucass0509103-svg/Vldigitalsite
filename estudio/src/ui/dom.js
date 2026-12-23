@@ -33,7 +33,7 @@ export function avisar(msg, acao, erro = false) {
 export function janela(titulo, corpo, { classe = '', aoFechar = () => {}, podeFechar = () => true } = {}) {
   const d = el('dialog', { class: 'janela ' + classe, 'aria-label': titulo, oncancel: e => { if (!podeFechar()) e.preventDefault(); }, onclose: () => { aoFechar(); d.remove(); }, onpointerdown: e => { if (e.target === d && podeFechar()) d.close(); } },
     el('div', { class: 'jan-topo' }, el('h2', {}, titulo), bi('x', 'Fechar', () => { if (podeFechar()) d.close(); })), el('div', { class: 'jan-corpo' }, corpo));
-  document.body.append(d); d.showModal(); return d;
+  document.body.append(d); d.tabIndex = -1; d.showModal(); d.focus(); return d;
 }
 /** Menu flutuante. itens: [rótulo, ação, { ic, perigo, inativo }] ou null para divisória. */
 export function menu(x, y, itens) {

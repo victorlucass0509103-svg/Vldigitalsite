@@ -4,7 +4,7 @@ import { MarchingCubes } from 'three/addons/objects/MarchingCubes.js';
 import { num, cor, opc, sim, txt, mid, grupo, tipo } from './esquema.js';
 import { Pintura } from './materiais.js';
 import { GEOS, MORFAVEIS, geometriaDe, acabar, extrudar, tubo } from './geometria.js';
-import { FONTES, larguraLetra, geoLetra, comporLetras, estadoLetra, letraCifrada, formasDe, ESTILOS_LETRA, ORDENS, UNIDADES } from './letras.js';
+import { FONTES, larguraLetra, geoLetra, comporLetras, alturaOriginal, estadoLetra, letraCifrada, formasDe, ESTILOS_LETRA, ORDENS, UNIDADES } from './letras.js';
 import { formasDaImagem } from './contorno.js';
 import { PARTICULAS, FORMAS_PARTICULA, criarParticulas, pontosEmFormas } from './particulas.js';
 import { RUIDO } from './glsl.js';
@@ -73,12 +73,12 @@ tipo('texto3d', {
   rot: 'Texto 3D', g: 'Texto', material: 'cromo', deforma: true, sombra: true,
   campos: [
     ...grupo('Texto', [txt('texto', 'Texto', 'MOTION', { area: true }), opc('fonte', 'Fonte', 'inter-tight', FONTES_OP, { refaz: true }), sim('caixa', 'Maiúsculas', false, { refaz: true }), num('tam', 'Tamanho', 1.6, 0.05, 20, 0.05), num('larg', 'Largura máxima', 9, 0.5, 60, 0.1, { refaz: true, fixo: true }), opc('alinha', 'Alinhar', 'centro', [['esquerda', 'Esquerda'], ['centro', 'Centro'], ['direita', 'Direita']], { refaz: true }),
-      num('espaco', 'Espaço entre letras', 0, -0.2, 1.5, 0.005, { refaz: true, fixo: true }), num('linha', 'Altura da linha', 1, 0.6, 2.5, 0.01, { refaz: true, fixo: true }), num('num', 'Número (use {n} no texto)', 0, -1e9, 1e9, 1)]),
+      num('espaco', 'Espaço entre letras', 0, -0.2, 1.5, 0.005, { refaz: true, fixo: true }), num('linha', 'Altura da linha', 1, 0.6, 2.5, 0.01, { refaz: true, fixo: true }), num('num', 'Número (use {n} no texto)', 0, -1e9, 1e9, 1), sim('cabe', 'Encolher para caber no lugar do original', true, { refaz: true })]),
     ...grupo('Volume', [num('prof', 'Profundidade', 0.28, 0.01, 6, 0.01, { refaz: true, fixo: true }), num('chanfro', 'Chanfro', 0.022, 0, 0.15, 0.001, { refaz: true, fixo: true }), num('inflar', 'Inflar', 0, 0, 0.09, 0.001, { refaz: true, fixo: true }), opc('lado', 'Laterais', 'igual', [['igual', 'Mesmo material'], ['cor', 'Outra cor'], ['luz', 'Luminosas'], ['escuro', 'Escuras']], { refaz: true }), cor('corLado', 'Cor das laterais', '@b')]),
     ...grupo('Destaque (*palavra*)', [cor('corDest', 'Cor do destaque', '@a'), num('emisDest', 'Luz do destaque', 0, 0, 20, 0.05)]), ...LETRAS,
   ],
-  criar({ v, defs, formato }) {
-    const larg = v.larg * formato.k / v.tam, montar = texto => comporLetras(texto, { fonte: v.fonte, espaco: v.espaco, linha: v.linha, largura: larg, alinha: v.alinha, caixa: v.caixa });
+  criar({ v, defs, formato, camada }) {
+    const larg = v.larg * formato.k / v.tam, op = { fonte: v.fonte, espaco: v.espaco, linha: v.linha, largura: larg, alinha: v.alinha, caixa: v.caixa }, cabe = v.cabe && camada.texto0 ? alturaOriginal(camada.texto0, op, h => (h <= 1 ? 1.5 : h * 1.12)) : 0, montar = texto => comporLetras(texto, cabe ? { ...op, cabe } : op);
     const obj = new THREE.Group(), temNum = /\{n/.test(v.texto); let letras = [], chave = null, comp;
     const lado = v.lado === 'escuro' ? { cor: '#0b0c10', metal: 0.4, rug: 0.5, trans: 0, emis: 0, tex: '', base: '' } : v.lado === 'luz' ? { cor: '#0a0a0c', metal: 0, rug: 0.5, trans: 0, emis: 5, tex: '', base: '' } : v.lado === 'cor' ? { emis: 0, tex: '' } : null;
     const limpar = () => { letras.forEach(l => { obj.remove(l.eixo); l.ps.forEach(p => p.liberar()); l.g2?.dispose(); }); letras = []; };
@@ -139,11 +139,11 @@ tipo('particulas', {
       num('vel', 'Velocidade', 1, -10, 10), num('cauda', 'Rastro (segundos)', 0.06, 0.005, 1, 0.005), num('prog', 'Progresso', 1, 0, 3), num('raio', 'Raio', 3, 0, 60, 0.05), num('turb', 'Turbulência', 1, 0, 8), num('vento', 'Vento', 1, 0, 10), num('ax', 'Área X', 14, 0.1, 200, 0.1), num('ay', 'Área Y', 8, 0.1, 200, 0.1), num('az', 'Área Z', 12, 0.1, 200, 0.1), num('semente', 'Semente', 1, 1, 999, 1, { refaz: true, fixo: true })]),
     ...grupo('Texto formado', [txt('texto', 'Texto', 'X'), opc('fonteP', 'Fonte', 'archivo-black', FONTES_OP, { refaz: true }), num('tamT', 'Tamanho do texto', 2, 0.1, 20, 0.05, { refaz: true, fixo: true }), num('largT', 'Largura máxima', 10, 1, 60, 0.1, { refaz: true, fixo: true }), sim('usarLogo', 'Usar a logo no lugar do texto', false, { refaz: true })])],
   criar(k) {
-    const { v, formato } = k; let alvos = null, raio = v.raio;
+    const { v, formato, camada } = k; let alvos = null, raio = v.raio;
     if (v.modo === 'texto') {
       const lista = [];
       if (v.usarLogo) { const r = formasLogo({ fonte: v.fonteP }, k), e = v.tamT / 2; r.formas.forEach(f => lista.push({ f, e })); raio = r.w * e / 2; }
-      else { const c = comporLetras(v.texto, { fonte: v.fonteP, largura: v.largT * formato.k / v.tamT }), e = v.tamT * c.escala; c.itens.forEach(i => formasDe((GLIFOS[v.fonteP] || GLIFOS['inter-tight']).g[i.ch]?.[1] || []).forEach(f => lista.push({ f, x: i.x * e, y: i.y * e, e }))); raio = c.W * e / 2; }
+      else { const op = { fonte: v.fonteP, largura: v.largT * formato.k / v.tamT }, c = comporLetras(v.texto, camada.texto0 ? { ...op, cabe: alturaOriginal(camada.texto0, op, h => h * 1.3) } : op), e = v.tamT * c.escala; c.itens.forEach(i => formasDe((GLIFOS[v.fonteP] || GLIFOS['inter-tight']).g[i.ch]?.[1] || []).forEach(f => lista.push({ f, x: i.x * e, y: i.y * e, e }))); raio = c.W * e / 2; }
       alvos = pontosEmFormas(lista, Math.min(24000, Math.round(v.n)), 0.12 * v.tamT);
     }
     const p = criarParticulas(v, alvos), ap = p.aplicar; p.aplicar = (v, s, t, q) => ap(v.modo === 'texto' ? { ...v, raio } : v, s, t, q); return p;

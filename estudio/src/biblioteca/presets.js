@@ -1,5 +1,5 @@
 /* Presets de animação. Cada um grava keyframes ou modificadores comuns na camada: depois de aplicado, tudo continua editável na timeline. */
-import { novaCamada, ordenar } from '../motor/composicao.js';
+import { novaCamada, ordenar, montar } from '../motor/composicao.js';
 import { TIPOS, completar } from '../motor/esquema.js';
 import { valorEm, padraoMod } from '../motor/animador.js';
 import { novoId } from '../base/nucleo.js';
@@ -41,6 +41,15 @@ export const PRESETS = [
   P('neon', 'Neon Flicker', 'continuo', 'Pisca como letreiro', 0, c => visual(c) || c.tipo === 'luz', m => m.mod('piscar')),
   P('mao', 'Handheld Camera', 'continuo', 'Câmera na mão', 0, c => c.tipo === 'camera', m => m.mod('tremer')),
 ];
+/** Demonstração de um preset em um objeto simples, para a miniatura e para a prévia ao passar o mouse. */
+export function demoPreset(p) {
+  return montar({ duracao: Math.max(2.4, (p.dur || 2.4) + 0.8) }, k => {
+    k.amb({ env: 'estudio', fundo: 'cor', f1: '#12151d', bloom: 0.3, vinheta: 0, grao: 0, aberr: 0, tom: 'neutro' }); const cam = k.cam({ z: 12, y: 0.6, fov: 24 }); k.luz('L', { tipoLuz: 'direcional', int: 2, x: -4, y: 6, z: 6 });
+    const vazio = { props: {}, trilhas: {}, mods: [] }, deCamera = p.serve({ tipo: 'camera', ...vazio }) && !p.serve({ tipo: 'forma', ...vazio }) && !p.serve({ tipo: 'texto3d', ...vazio }), letra = !deCamera && (p.id === 'cinematic' || !p.serve({ tipo: 'forma', ...vazio }));
+    const alvo = letra ? k.poe('texto3d', 'T', { texto: 'Motion', mat: 'plastico', cor: '@a', tam: 1.3 }) : k.poe('forma', 'O', { geo: 'cubo', mat: 'plastico', cor: '@a', e: 1.15, rx: 14, ry: 28 }); if (deCamera) for (const [x, z] of [[-3, -2], [3, -3]]) k.poe('forma', `P${x}`, { geo: 'cubo', mat: 'plastico', cor: '@b', x, z });
+    aplicarPreset(k.comp, deCamera ? cam : alvo, p.id, p.quando === 'continuo' ? 0 : 0.2, p.dur || null);
+  });
+}
 /** Aplica um preset em `t` (tempo do vídeo). Entradas começam no início da camada; saídas terminam no fim, se `t` não for dado. */
 export function aplicarPreset(comp, camada, id, t = null, dur = null) {
   const p = PRESETS.find(q => q.id === id); if (!p || !p.serve(camada)) return null;

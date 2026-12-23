@@ -1,20 +1,22 @@
 /* Gravação do MP4: som em AAC e falhas no meio do caminho.
    O Chromium do Playwright não codifica AAC. Aqui um codificador simulado devolve quadros AAC reais,
-   feitos no ffmpeg, com o primeiro bloco em tempo negativo.
+   feitos no ffmpeg, com o primeiro bloco em tempo negativo. Roda no exportador do Modo rápido e no do Motion Studio X.
    Uso: node tests/estudio/gravacao.e2e.js [pasta do estúdio]   (precisa de playwright, ffmpeg e ffprobe) */
 const { chromium } = require('playwright'), { execFileSync } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path'), { pathToFileURL } = require('url');
 const pasta = path.resolve(process.argv[2] || path.join(__dirname, '../../estudio')), tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'estudio-'));
 let falhas = 0;
-const ok = (c, m) => { console.log(`${c ? 'ok' : 'FALHOU'}: ${m}`); if (!c) falhas++; };
+const conferir = (c, m) => { console.log(`${c ? 'ok' : 'FALHOU'}: ${m}`); if (!c) falhas++; };
 
 (async () => {
   const wav = path.join(tmp, 'som.wav'), aac = path.join(tmp, 'som.aac'), mp4 = path.join(tmp, 'saida.mp4');
   execFileSync('ffmpeg', ['-v', 'error', '-f', 'lavfi', '-i', "aevalsrc='0.6*sin(2*PI*440*t)*exp(-18*mod(t,0.5))|0.6*sin(2*PI*660*t)*exp(-18*mod(t,0.5))':s=48000:d=4", wav]);
   execFileSync('ffmpeg', ['-v', 'error', '-i', wav, '-c:a', 'aac', '-b:a', '192k', '-f', 'adts', aac]);
-  const nav = await chromium.launch(), p = await nav.newPage();
-  await p.goto(pathToFileURL(path.join(pasta, 'index.html')).href);
-  await p.evaluate(([aac, wav]) => {
+  const nav = await chromium.launch(), lote = path.join(tmp, 'lab.js'); require(path.join(pasta, 'node_modules/esbuild')).buildSync({ entryPoints: [path.join(pasta, 'src/laboratorio.js')], bundle: true, format: 'iife', outfile: lote, logLevel: 'error' });
+  for (const qual of ['Modo rápido', 'Motion Studio X']) {
+  const p = await nav.newPage(), novo = qual !== 'Modo rápido', ok = (c, m) => conferir(c, `${qual}: ${m}`);
+  await p.goto(pathToFileURL(path.join(pasta, 'rapido.html')).href); if (novo) await p.addScriptTag({ path: lote });
+  await p.evaluate(([aac, wav, novo]) => {
     const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), d = bytes(aac), quadros = [];
     for (let i = 0; i < d.length;) { const n = ((d[i + 3] & 3) << 11) | (d[i + 4] << 3) | (d[i + 5] >> 5); quadros.push(d.slice(i + 7, i + n)); i += n; }
     window.AudioEncoder = class {
@@ -32,12 +34,16 @@ const ok = (c, m) => { console.log(`${c ? 'ok' : 'FALHOU'}: ${m}`); if (!c) falh
       close() { this.state = 'closed'; }
     };
     window.gravar = async comSom => {
+      if (novo) {
+        const L = window.LAB, c = L.criarDeModelo(L.MODELOS.find(m => m.id === 'kinetic-stack')), render = new L.Render({ qualidade: 'baixa' }), musica = comSom ? await Som.criar(new File([bytes(wav)], 'som.wav', { type: 'audio/wav' })) : null; c.duracao = 2; c.camadas.forEach(k => { k.fim = Math.min(2, k.fim); if (k.ini >= 2) k.ini = 0; });
+        try { return await L.exportacao.exportarMp4({ comp: c, midias: new L.Midias(null), render, batidas: () => [], musica, formato: 'q', curto: 720, fps: 30, amostras: 1 }); } finally { render.liberar(); }
+      }
       const pr = Modelos.novoProjeto('app');
       pr.cenas = [Modelos.novaCena('frase', { fundo: 'escuro', texto: 'Agora' }, 1), Modelos.novaCena('frase', { fundo: 'claro', texto: 'Depois' }, 1)];
       if (comSom) pr.musica = await Som.criar(new File([bytes(wav)], 'som.wav', { type: 'audio/wav' }));
       return Exportador.exportar(pr, { formato: 'q', desfoque: false });
     };
-  }, [fs.readFileSync(aac).toString('base64'), fs.readFileSync(wav).toString('base64')]);
+  }, [fs.readFileSync(aac).toString('base64'), fs.readFileSync(wav).toString('base64'), novo]);
 
   const desce = p.waitForEvent('download', { timeout: 40000 }).catch(() => null);
   const r = await p.evaluate(async () => {
@@ -59,6 +65,8 @@ const ok = (c, m) => { console.log(`${c ? 'ok' : 'FALHOU'}: ${m}`); if (!c) falh
     try { await window.gravar(false); return 'terminou como se estivesse tudo certo'; } catch (e) { return e.message; } finally { M.addVideoChunk = original; }
   });
   ok(f === 'defeito de teste', `falha ao gravar aparece para quem exporta: ${f}`);
+  await p.close();
+  }
   await nav.close(); fs.rmSync(tmp, { recursive: true });
   process.exitCode = falhas ? 1 : 0;
 })();

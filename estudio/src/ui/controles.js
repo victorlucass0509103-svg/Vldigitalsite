@@ -33,7 +33,7 @@ const SE = {
 };
 const COM_VIDRO = new Set(['ior', 'esp', 'disp']), COM_TEX = new Set(['texEsc', 'relevo', 'cor2']);
 /** Uma propriedade animada aparece sempre, mesmo que o valor de agora a esconda. */
-export function aparece(c, f, v = completar(c)) { if (c.trilhas[f.id]) return true; if (COM_VIDRO.has(f.id) && f.g === 'Material') return v.trans > 0; if (COM_TEX.has(f.id) && f.g === 'Material') return !!v.tex; if (f.id === 'corEmis') return v.emis > 0; return SE[c.tipo]?.[f.id]?.(v) ?? true; }
+export function aparece(c, f, v = completar(c)) { if (c.trilhas[f.id]) return true; if (COM_VIDRO.has(f.id) && f.g === 'Material') return v.trans > 0; if (COM_TEX.has(f.id) && f.g === 'Material') return !!v.tex; if (f.id === 'corEmis') return v.emis > 0; if (f.id === 'cabe') return !!c.texto0; return SE[c.tipo]?.[f.id]?.(v) ?? true; }
 
 /** Botão de losango: mostra se a propriedade é animada e cria ou remove o keyframe do instante atual. */
 function botaoChave(ed, id, f) {
