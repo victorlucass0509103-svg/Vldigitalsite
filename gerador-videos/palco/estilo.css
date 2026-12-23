@@ -38,6 +38,8 @@ body{width:1080px;height:1920px;overflow:hidden;background:#231942}
 @keyframes carimba{0%{transform:scale(3.4) rotate(-26deg);opacity:0}100%{transform:rotate(-9deg);opacity:1}}
 @keyframes treme{0%,100%{transform:none}20%{transform:translate(-14px,8px)}40%{transform:translate(12px,-7px)}60%{transform:translate(-8px,4px)}80%{transform:translate(5px,-2px)}}
 @keyframes amassa{0%{transform:none}30%{transform:scale(.72,.8) rotate(9deg)}100%{transform:translate(300px,1500px) scale(.25) rotate(260deg)}}
+@keyframes encontraA{0%{transform:none;opacity:1}85%{opacity:1}100%{transform:translateX(215px) scale(.8);opacity:0}}
+@keyframes encontraB{0%{transform:none;opacity:1}85%{opacity:1}100%{transform:translateX(-215px) scale(.8);opacity:0}}
 @keyframes risca{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 @keyframes enche{from{transform:scaleY(var(--de))}to{transform:scaleY(var(--para))}}
 @keyframes foca{0%{transform:none;background:#fffdf7}30%,70%{transform:translateY(-18px) scale(1.1);background:#ffcb2e}100%{transform:none;background:#fffdf7}}

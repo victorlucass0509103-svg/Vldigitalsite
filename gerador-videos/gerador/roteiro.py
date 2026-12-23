@@ -10,7 +10,7 @@ ICONES = [
     "coracao", "coracao_partido", "nuvem", "raio", "gota", "folha", "estrela", "relogio",
     "dinheiro", "escudo", "check", "xis", "fogo", "gelo", "bateria", "caminhao", "presente",
     "lupa", "polegar", "interrogacao", "ideia", "brilho", "casa", "pata", "sono", "carrinho",
-    "tomada", "peso",
+    "tomada", "peso", "dente", "dente_amarelo", "escova", "cafe", "camera",
 ]
 # tipo -> campos obrigatórios
 CENAS = {
@@ -18,6 +18,7 @@ CENAS = {
     "conversa": ["balao"],
     "virada": ["titulo", "carimbo"],
     "produto": [],
+    "mistura": ["a", "b", "resultado"],
     "detalhes": ["pontos"],
     "medidor": ["de", "para", "rotulo"],
     "comparacao": ["ruim", "bom"],
@@ -30,7 +31,7 @@ CENAS = {
 LISTAS = {"elenco": 3, "pontos": 3, "itens": 4}
 ARRISCADAS = [
     "cura", "curar", "milagre", "milagroso", "emagrece", "emagrecer", "garantido",
-    "100%", "melhor do mundo", "sem risco", "comprovado", "tratamento",
+    "100%", "elimina cáries", "clareia", "melhor do mundo", "sem risco", "comprovado", "tratamento",
 ]
 UNIDADES = {
     "cm": "centímetros", "mm": "milímetros", "ml": "mililitros", "kg": "quilos",
@@ -101,6 +102,9 @@ def validar(roteiro):
         for campo in ("ruim", "bom") if tipo == "comparacao" else ():
             if c.get(campo) and not (isinstance(c[campo], dict) and c[campo].get("titulo")):
                 erros.append(f"Cena {n} (comparacao): \"{campo}\" precisa de \"titulo\".")
+        for campo in ("a", "b", "resultado") if tipo == "mistura" else ():
+            if c.get(campo) and not (isinstance(c[campo], dict) and c[campo].get("texto")):
+                erros.append(f"Cena {n} (mistura): \"{campo}\" precisa de \"texto\".")
         if tipo == "medidor":
             for campo in ("de", "para"):
                 if not isinstance(c.get(campo), (int, float)):
@@ -138,6 +142,7 @@ Toda cena tem "tipo", "fundo" e "falas". Tipos e campos próprios:
 - conversa: "personagem" (igual ao elenco), "balao" (até 30 letras), "icone" opcional
 - virada: "titulo" (o problema, até 24 letras), "carimbo" (até 12 letras). O papel é carimbado e amassado
 - produto: "etiqueta" opcional. Mostra a foto real
+- mistura: "a" e "b", cada um {"texto","cor"(hex)}, e "resultado" {"texto"(até 30 letras),"icone"}. Duas cores ou ingredientes se juntam
 - detalhes: "pontos" (até 3 textos de até 18 letras). Lupa sobre a foto real
 - medidor: "de", "para" (números), "unidade", "rotulo", "icone". Só com números que eu informei
 - comparacao: "ruim" e "bom", cada um {"titulo","icone","humor"}

@@ -22,6 +22,8 @@ const adesivo = (fn, borda = 13) =>
 
 // ---------- ícones, caixa 100 x 100 ----------
 const CORACAO = 'M50 88C10 58 6 40 10 27 16 8 40 8 50 28 60 8 84 8 90 27 94 40 90 58 50 88Z';
+const dente = (k, c) => k.f('M50 20C38 6 10 8 12 38 13 54 20 60 24 78 27 96 38 96 41 80 43 68 45 62 50 62 55 62 57 68 59 80 62 96 73 96 76 78 80 60 87 54 88 38 90 8 62 6 50 20Z', k.halo ? c : c)
+  + k.so(k.l('M50 20C38 6 10 8 12 38 13 54 20 60 24 78 27 96 38 96 41 80 43 68 45 62 50 62 55 62 57 68 59 80 62 96 73 96 76 78 80 60 87 54 88 38 90 8 62 6 50 20Z', TINTA, 5) + k.l('M24 34Q24 22 34 20', '#ffffffcc', 6));
 const ICONES = {
   coracao: k => k.f(CORACAO, '#ff4d6d'),
   coracao_partido: k => k.f(CORACAO, '#ff4d6d') + k.so(k.l('M52 24 40 44 58 54 46 80', '#fff', 7)),
@@ -50,6 +52,11 @@ const ICONES = {
   sono: k => k.l('M10 52H44L10 90H44', '#4c7dff', 11) + k.l('M58 12H86L58 42H86', '#4c7dff', 9),
   carrinho: k => k.l('M6 16H20L32 64H78L90 30H26', '#ff5a36', 10) + k.c(38, 82, 9, TINTA) + k.c(72, 82, 9, TINTA),
   tomada: k => k.l('M34 8V30M66 8V30', TINTA, 10) + k.f('M20 30H80V46A30 28 0 0 1 20 46Z', '#4c7dff') + k.l('M50 74V94', TINTA, 10),
+  dente: k => dente(k, '#ffffff'),
+  dente_amarelo: k => dente(k, '#ffe27a'),
+  escova: k => k.r(4, 52, 92, 16, 8, '#8a5bff') + k.r(8, 30, 34, 24, 4, '#7fd6ff') + k.so(k.l('M17 34V50M25 34V50M33 34V50', '#3fa7ff', 4)),
+  cafe: k => k.l('M74 48H82C96 48 94 72 74 72', '#ff7a59', 9) + k.f('M14 38H78V68C78 84 68 92 56 92H36C24 92 14 84 14 68Z', '#ff7a59') + k.so(k.e(46, 40, 30, 7, '#5a3320')) + k.l('M34 24Q28 16 34 6M54 24Q48 16 54 6', '#8fa3c7', 6),
+  camera: k => k.f('M30 26 38 14H62L70 26H94V84H6V26Z', '#2c3563') + k.so(k.c(50, 54, 21, '#fff') + k.c(50, 54, 14, '#4c7dff') + k.c(80, 38, 5, '#ffcb2e')),
   peso: k => k.l('M24 50H76', TINTA, 12) + k.r(8, 24, 18, 52, 7, '#e8304a') + k.r(74, 24, 18, 52, 7, '#e8304a'),
 };
 const icone = (nome, t = 100, borda = 7) =>

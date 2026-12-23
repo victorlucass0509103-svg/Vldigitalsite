@@ -13,6 +13,7 @@ DADOS = {
     "conversa": {"balao": "Extraordinariamente difícil né", "icone": "pata"},
     "virada": {"titulo": "Desentupimento demorado", "carimbo": "CANCELADISSI"},
     "produto": {"etiqueta": "Etiqueta de trinta letras aqui", "foto": 9},
+    "mistura": {"a": {"texto": "Extraordinário", "cor": "#ffd23e"}, "b": {"texto": "Azul-petróleo"}, "resultado": {"texto": "Extraordinariamente fácil mesmo", "icone": "dente"}},
     "detalhes": {"pontos": ["Dezoito letras aqui", "Dois", "Três"]},
     "medidor": {"de": 0, "para": 12500.5, "unidade": "centímetros", "rotulo": "Rótulo", "icone": "inexistente"},
     "comparacao": {"ruim": {"titulo": "Desconfortavelmente"}, "bom": {"titulo": "Um título bom e longo aqui"}},
@@ -66,8 +67,8 @@ def test_texto_aparece_literal(pg):
 
 
 def test_mesmo_instante_mesma_imagem(pg):
-    pg.evaluate("buscar(13.4)")
+    pg.evaluate("buscar(16.4)")
     a = pg.screenshot()
     pg.evaluate("buscar(30)")
-    pg.evaluate("buscar(13.4)")
+    pg.evaluate("buscar(16.4)")
     assert pg.screenshot() == a
