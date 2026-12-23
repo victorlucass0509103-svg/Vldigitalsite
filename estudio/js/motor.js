@@ -23,20 +23,50 @@
     return { fundo: '#ffffff', texto: '#0b0b0c', inverso: '#ffffff', fraco: '#6a6a74', destaque: d, sobreDestaque: N.textoSobre(d), cartao: '#ffffff', sutil: '#eeeef1', linha: 'rgba(11,11,12,.08)', balao: '#e6e6ea', escuro: false };
   }
 
-  function pintarFundo(g, tipo, cor, t) {
-    const { ctx, W, H, pal } = g, M = Math.max(W, H);
-    ctx.fillStyle = pal.fundo; ctx.fillRect(0, 0, W, H);
+  /* Degradês em 8 bits formam anéis visíveis, e as redes pioram isso ao recomprimir.
+     Aqui a cor é calculada com casas decimais e o arredondamento é sorteado por pixel (dithering). */
+  const fundos = new Map(), OSCILA = 0.22;
+  function fundoPronto(tipo, cor, base, W, H, esc) {
+    const chave = [tipo, cor, W, H, esc].join('|');
+    let c = fundos.get(chave);
+    if (c) return c;
+    if (fundos.size >= 12) fundos.delete(fundos.keys().next().value);
+    const folga = tipo === 'claro' ? 0 : OSCILA * W, w = Math.ceil((W + folga * 2) * esc), h = Math.ceil(H * esc);
+    c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d'), img = x.createImageData(w, h), px = img.data, b = N.rgb(base);
+    let semente = 0x2545f491;
+    const poe = (i, r, g, bl) => {
+      semente ^= semente << 13; semente ^= semente >>> 17; semente ^= semente << 5; // xorshift: sempre o mesmo ruído
+      // O canvas arredonda ao mais próximo, então o sorteio vai de -0,5 a +0,5.
+      px[i] = r + (semente & 255) / 256 - 0.5; px[i + 1] = g + ((semente >>> 8) & 255) / 256 - 0.5; px[i + 2] = bl + ((semente >>> 16) & 255) / 256 - 0.5; px[i + 3] = 255;
+    };
     if (tipo === 'claro') {
-      const l = ctx.createLinearGradient(0, 0, 0, H);
-      l.addColorStop(0, '#dcdce1'); l.addColorStop(0.24, '#ffffff'); l.addColorStop(0.68, '#ffffff'); l.addColorStop(1, '#d3d3da');
-      ctx.fillStyle = l; ctx.fillRect(0, 0, W, H);
+      const topo = N.rgb('#dcdce1'), pe = N.rgb('#d3d3da');
+      for (let j = 0, i = 0; j < h; j++) {
+        const v = (j + 0.5) / h, a = v < 0.24 ? 1 - v / 0.24 : v > 0.68 ? (v - 0.68) / 0.32 : 0, q = v < 0.5 ? topo : pe;
+        const r = mistura(255, q[0], a), g = mistura(255, q[1], a), bl = mistura(255, q[2], a);
+        for (let k = 0; k < w; k++, i += 4) poe(i, r, g, bl);
+      }
     } else {
-      const x = W * (0.5 + 0.22 * Math.sin(t * 0.5)), y = tipo === 'escuro' ? H * 1.02 : H * 0.2;
-      const r = ctx.createRadialGradient(x, y, 0, x, y, M * 0.6);
-      const c = tipo === 'escuro' ? cor : N.misturaCor(cor, '#ffffff', 0.4);
-      r.addColorStop(0, comAlfa(c, tipo === 'escuro' ? 0.34 : 0.45)); r.addColorStop(1, comAlfa(c, 0));
-      ctx.fillStyle = r; ctx.fillRect(0, 0, W, H);
+      const luz = N.rgb(tipo === 'escuro' ? cor : N.misturaCor(cor, '#ffffff', 0.4)), forca = tipo === 'escuro' ? 0.34 : 0.45;
+      const cy = (tipo === 'escuro' ? H * 1.02 : H * 0.2) * esc, raio = Math.max(W, H) * 0.6 * esc;
+      for (let j = 0, i = 0; j < h; j++) {
+        const dy = (j + 0.5 - cy) ** 2;
+        for (let k = 0; k < w; k++, i += 4) {
+          const a = forca * Math.max(0, 1 - Math.sqrt((k + 0.5 - w / 2) ** 2 + dy) / raio);
+          poe(i, b[0] + (luz[0] - b[0]) * a, b[1] + (luz[1] - b[1]) * a, b[2] + (luz[2] - b[2]) * a);
+        }
+      }
     }
+    x.putImageData(img, 0, 0);
+    fundos.set(chave, c);
+    return c;
+  }
+  function pintarFundo(g, tipo, cor, t) {
+    const { ctx, W, H, esc } = g, c = fundoPronto(tipo, cor, g.pal.fundo, W, H, esc);
+    // A luz passeia devagar de um lado ao outro, em pixels inteiros para não borrar o pontilhado.
+    const dx = tipo === 'claro' ? 0 : Math.round(OSCILA * W * esc * (Math.sin(t * 0.5) - 1));
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(c, dx, 0); ctx.restore();
   }
 
   function desenharCena(ctx, proj, linha, i, t, F, formato, esc) {
