@@ -115,7 +115,7 @@ export const CENARIOS = {
     k.poe('miniCidade', 'Cidade', { cn: 9 }, { prog: [[0.1, 0], [2.4, 1, 'power1.inOut']] }); k.poe('forma', 'Nuvens', { geo: 'nuvem', mat: 'argila', cor: '#ffffff', clones: 'caos', cn: 6, clRaio: 5, clVar: 0.5, e: 0.72, y: 5.2, relevo: 0 }, { x: [[0, -1.6], [7, 1.8, 'none']], op: [[1.4, 0], [2.2, 1]] }); k.luz('Sol', { tipoLuz: 'direcional', cor: '#fff3e0', int: 2.5, x: -8, y: 13, z: 5, sombra: true, raioS: 10 });
   } },
   metalLiquido: { nome: 'Liquid Metal Universe', desc: 'Gotas de mercúrio sobre um mar cromado em ondas.', dur: 8, pal: { a: '#66d9ff', b: '#a855f7', c: '#ff8a5c', t: '#ffffff', f: '#05060a', g: '#1b2036' }, faz(k, o = {}) {
-    k.amb({ env: 'cromo', envInt: 0.95, fundo: 'brilho', f1: '#0a0c18', f2: '@b-45', nevoa: 0.025, nevoaCor: '#1a1233', bloom: 0.35, vinheta: 0.4, aberr: 0.2 }, { envRot: [[0, 0], [8, 80, 'none']] }); k.cam({ y: 1.4, z: 11, ay: 0.7, fov: 40 }, { orbita: [[0, -14], [8, 14, 'sine.inOut']], y: [[0, 2.2], [8, 0.9, 'sine.inOut']] });
+    k.amb({ env: 'cromoPro', envInt: 1.15, fundo: 'brilho', f1: '#0a0c18', f2: '@b-30', nevoa: 0.025, nevoaCor: '#1a1233', bloom: 0.35, vinheta: 0.4, aberr: 0.2 }, { envRot: [[0, 0], [8, 80, 'none']] }); k.cam({ y: 1.4, z: 11, ay: 0.7, fov: 40 }, { orbita: [[0, -14], [8, 14, 'sine.inOut']], y: [[0, 2.2], [8, 0.9, 'sine.inOut']] });
     if (!o.sem) k.poe('metabolas', 'Mercúrio', { mat: 'cromo', cn: 9, raioB: 0.5, vel: 0.6, e: 1.9, y: 1.2 }); k.poe('forma', 'Mar de mercúrio', { geo: 'ondas', g1: 34, g2: 26, mat: 'cromo', cor: '#aebbe0', rug: 0.05, onda: 0.26, ondaFreq: 0.75, ondaVel: 1.1, liquido: 0.3, liqEsc: 0.35, rx: -90, y: -2.1, z: -3, sombra: false }); k.luz('Chave', { tipoLuz: 'direcional', int: 1.4, x: -4, y: 6, z: 4 });
   } },
 };

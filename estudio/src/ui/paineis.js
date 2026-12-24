@@ -3,12 +3,15 @@
 import { MODELOS, CENAS, CATEGORIAS } from '../biblioteca/modelos.js';
 import { ELEMENTOS, GRUPOS_ELEM, cenas2d, cameraEm } from '../biblioteca/elementos.js';
 import { PRESETS, aplicarPreset, demoPreset } from '../biblioteca/presets.js';
-import { LUZES, CAMERAS, aplicarLuzes, aplicarCamera, ambienteDe, trocarCenario, paletaDaCor } from '../biblioteca/direcao.js';
+import { LUZES, CAMERAS, aplicarLuzes, aplicarCamera, ambienteDe, ambientesDe, trocarCenario, paletaDaCor } from '../biblioteca/direcao.js';
 import { TIPOS, MATERIAIS, completar, trocarMaterial } from '../motor/esquema.js';
 import { AMBIENTES } from '../motor/ambientes.js';
 import { el, icone, bi, botao, campoNum, campoCor, campoSim, campoTexto, chips, secao, menu, seg, avisar, escolherArquivo, soLetras, toque } from './dom.js';
 import { controle, sprite, porGrupo, campoArquivo, campoDoTipo } from './controles.js';
-import { cartao, abrirPrevia, quando, casaBusca } from './biblioteca.js';
+import { cartao } from './cartao.js';
+import { abrirPrevia } from './previa-janela.js';
+import { casaBusca } from '../biblioteca/vitrine.js';
+import { quando } from './biblioteca.js';
 import { corTipo } from './timeline.js';
 
 const semAcento = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -20,7 +23,9 @@ class Templates extends Painel {
 }
 class Cenas extends Painel {
   constructor(ed) { super(ed, 'Cenas cinematográficas'); }
-  refazer() { if (this.feito) return; this.feito = true; const { P, ed } = this, { app } = ed; this.el.replaceChildren(el('p', { class: 'dica' }, 'Trocar cenário muda o mundo, a luz e a câmera, e mantém seus textos, logo e produtos.'), el('div', { class: 'mods um' }, CENAS.map(m => { const c = cartao(app, m, { compacto: true, usar: x => app.usar(x), previa: x => abrirPrevia(app, x, y => app.usar(y)) }); c.querySelector('.mod-acoes').replaceChildren(el('button', { type: 'button', class: 'bt pri', onclick: () => { P.mudar(`Cenário: ${m.nome}`, k => trocarCenario(k, m.id.slice(5)), { estrutura: true }); avisar(`Cenário trocado para ${m.nome}.`, { rot: 'Desfazer', fn: () => ed.desfazer() }); } }, 'Trocar cenário'), el('button', { type: 'button', class: 'bt', onclick: () => app.usar(m) }, 'Abrir como projeto')); return c; }))); }
+  noAr() { const { P } = this, n = ambientesDe(P.comp).length; return n > 1 ? { n, nome: ambienteDe(P.comp, P.t).nome.replace(/^Ambiente[ ·:]*/, '') || 'sem nome' } : null; }
+  ler() { super.ler(); const a = this.noAr(), tx = a ? `Este vídeo tem ${a.n} cenas. A troca vale para a que está na tela agora: “${a.nome}”. Mova o cursor do tempo para escolher outra.` : 'Trocar cenário muda o mundo, a luz e a câmera, e mantém seus textos, logo e produtos.'; if (this.dica && this.dica.textContent !== tx) this.dica.textContent = tx; }
+  refazer() { if (this.feito) return this.ler(); this.feito = true; const { P, ed } = this, { app } = ed; this.dica = el('p', { class: 'dica' }); this.el.replaceChildren(this.dica, el('div', { class: 'mods um' }, CENAS.map(m => { const c = cartao(app, m, { compacto: true, usar: x => app.usar(x), previa: x => abrirPrevia(app, x, y => app.usar(y)) }); c.querySelector('.mod-acoes').replaceChildren(el('button', { type: 'button', class: 'bt pri', onclick: () => { const a = this.noAr(); P.mudar(`Cenário: ${m.nome}`, k => trocarCenario(k, m.id.slice(5), P.t), { estrutura: true }); avisar(a ? `Cena “${a.nome}” agora usa ${m.nome}.` : `Cenário trocado para ${m.nome}.`, { rot: 'Desfazer', fn: () => ed.desfazer() }); } }, 'Trocar cenário'), el('button', { type: 'button', class: 'bt', onclick: () => app.usar(m) }, 'Abrir como projeto')); return c; }))); this.ler(); }
 }
 class Elementos extends Painel {
   constructor(ed, titulo = 'Elementos', so = null) { super(ed, titulo); this.so = so; this.abertas = new Set(so || ['Formas 3D']); }
@@ -61,7 +66,7 @@ class Camera extends Painel {
 class Luz extends Painel {
   constructor(ed) { super(ed, 'Iluminação'); }
   refazer() {
-    const { P, ed } = this, a = ambienteDe(P.comp); this.leitores = []; const ctl = (id, t, k, op) => this.junta(controle(ed, id, campoDoTipo(t, k), op)), ls = P.comp.camadas.filter(c => c.tipo === 'luz').reverse(), add = i => ed.inserir(ELEMENTOS.find(e => e.id === 'luz-' + i));
+    const { P, ed } = this, a = ambienteDe(P.comp, P.t); this.leitores = []; const ctl = (id, t, k, op) => this.junta(controle(ed, id, campoDoTipo(t, k), op)), ls = P.comp.camadas.filter(c => c.tipo === 'luz').reverse(), add = i => ed.inserir(ELEMENTOS.find(e => e.id === 'luz-' + i));
     this.el.replaceChildren(...[secao('Esquemas prontos', [el('div', { class: 'tiras' }, Object.entries(LUZES).map(([k, l]) => el('button', { type: 'button', class: 'it', title: l[1], 'data-l': k, onclick: () => P.mudar(`Luz: ${l[0]}`, c => aplicarLuzes(c, k, P.t), { estrutura: true }) }, sprite('luzes', k, l[0]), el('span', {}, l[0]))))]),
       secao('Luzes da cena', [ls.length ? null : el('p', { class: 'dica' }, 'Nenhuma luz. A cena usa só o ambiente.'), ...ls.map(c => el('div', { class: 'luz-i' + (P.sel.has(c.id) ? ' sel' : '') }, el('div', { class: 'lista-t' }, el('button', { type: 'button', class: 'nome', onclick: () => P.selecionar(c.id) }, icone('luz', 14), c.nome), bi(c.visivel === false ? 'olhoFora' : 'olho', c.visivel === false ? 'Acender' : 'Apagar', () => P.mudar('Acender ou apagar', () => { const k = P.camada(c.id); k.visivel = k.visivel === false; }, { estrutura: true }), { class: 'bi mini' }), bi('lixo', `Remover ${c.nome}`, () => P.mudar('Remover luz', k => { k.camadas = k.camadas.filter(q => q.id !== c.id); }, { estrutura: true }), { class: 'bi mini' })), ctl(c.id, 'luz', 'int', { rot: 'Intensidade' }), ctl(c.id, 'luz', 'cor'))), el('div', { class: 'acoes' }, botao('Refletor', () => add('foco'), {}, 'mais'), botao('Com feixe', () => add('feixe'), {}, 'mais'), botao('Sol', () => add('sol'), {}, 'mais'), botao('Lâmpada', () => add('ponto'), {}, 'mais'))]),
       a && secao('Ambiente (HDRI gerado)', [el('div', { class: 'tiras' }, Object.entries(AMBIENTES).map(([k, r]) => el('button', { type: 'button', class: 'it', title: r, 'aria-pressed': completar(a).env === k, onclick: async () => { if (k === 'arquivo' && !completar(a).hdr) { const [f] = await escolherArquivo('.hdr'); if (f) ed.importarArquivos([f]); return; } P.editar(P.camada(a.id), 'env', k, { rot: 'Trocar ambiente', estrutura: true, tudo: true, junta: null }); } }, k === 'arquivo' ? el('span', { class: 'spr vazio' }, icone('enviar', 16)) : sprite('ambientes', k, r), el('span', {}, r)))), ctl(a.id, 'ambiente', 'envInt'), ctl(a.id, 'ambiente', 'envRot')]), a && secao('Exposição e névoa', [ctl(a.id, 'ambiente', 'exposicao'), ctl(a.id, 'ambiente', 'nevoa'), ctl(a.id, 'ambiente', 'nevoaCor'), ctl(a.id, 'ambiente', 'raios')])].filter(Boolean));

@@ -5,23 +5,25 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { mergeGeometries, toCreasedNormals, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { semear } from '../base/ruido.js';
 
+/* Detalhe das curvas: 1 em um objeto só. Com centenas de cópias ele cai, porque cada cópia custa a malha inteira (ver geometriaDe). */
+let detalhe = 1; const sg = (n, min = 6) => Math.max(min, Math.round(n * detalhe));
 const V = (x, y, z) => new THREE.Vector3(x, y, z), V2 = (x, y) => new THREE.Vector2(x, y), TAU = Math.PI * 2;
 const juntar = gs => mergeGeometries(gs.map(g => { const q = g.index ? g.toNonIndexed() : g; for (const k of Object.keys(q.attributes)) if (!['position', 'normal', 'uv'].includes(k)) q.deleteAttribute(k); q.clearGroups(); return q; }));
 const mover = (g, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0, s = 1) => g.applyMatrix4(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), typeof s === 'number' ? V(s, s, s) : V(...s)));
 /** Perfil girado em torno do eixo Y, com quinas arredondadas. pts: [[raio, y, arredondar?], ...] de baixo para cima. */
 export function torno(pts, seg = 96) {
-  const p = [];
+  const p = [], arco = sg(6, 1);
   pts.forEach(([r, y, c = 0], i) => {
     const a = pts[i - 1], b = pts[i + 1];
     if (!c || !a || !b) { p.push(V2(Math.max(r, 1e-4), y)); return; }
     const da = V2(a[0] - r, a[1] - y), db = V2(b[0] - r, b[1] - y), k = Math.min(c, da.length() / 2, db.length() / 2); da.setLength(k); db.setLength(k);
-    for (let j = 0; j <= 6; j++) { const t = j / 6, q = 1 - t; p.push(V2(Math.max(1e-4, q * q * (r + da.x) + 2 * q * t * r + t * t * (r + db.x)), q * q * (y + da.y) + 2 * q * t * y + t * t * (y + db.y))); }
+    for (let j = 0; j <= arco; j++) { const t = j / arco, q = 1 - t; p.push(V2(Math.max(1e-4, q * q * (r + da.x) + 2 * q * t * r + t * t * (r + db.x)), q * q * (y + da.y) + 2 * q * t * y + t * t * (y + db.y))); }
   });
-  return toCreasedNormals(new THREE.LatheGeometry(p, seg), 0.6);
+  return toCreasedNormals(new THREE.LatheGeometry(p, sg(seg, 12)), 0.6);
 }
 /** Extrusão centralizada, com chanfro para dentro (não engorda a forma) e laterais suaves. */
 export function extrudar(formas, prof = 0.4, chanfro = 0.05, { curva = 16, passos = 4, centro = true, fora = 0 } = {}) {
-  const c = Math.min(chanfro, prof / 2 - 0.001), g = new THREE.ExtrudeGeometry(formas, { depth: Math.max(0.002, prof - c * 2), curveSegments: curva, bevelEnabled: c > 0.001, bevelThickness: c, bevelSize: c, bevelOffset: fora ? fora - c : -c, bevelSegments: passos });
+  const c = Math.min(chanfro, prof / 2 - 0.001), g = new THREE.ExtrudeGeometry(formas, { depth: Math.max(0.002, prof - c * 2), curveSegments: sg(curva, 3), bevelEnabled: c > 0.001, bevelThickness: c, bevelSize: c, bevelOffset: fora ? fora - c : -c, bevelSegments: sg(passos, 1) });
   g.translate(0, 0, c - prof / 2);
   if (centro) { g.computeBoundingBox(); const b = g.boundingBox; g.translate(-(b.min.x + b.max.x) / 2, -(b.min.y + b.max.y) / 2, 0); }
   return toCreasedNormals(g, 0.62);
@@ -58,15 +60,15 @@ const arestas = (base, raio) => { const e = new THREE.EdgesGeometry(base, 1), p 
 
 const G = (g, rot, params, criar) => ({ g, rot, params, criar });
 export const GEOS = {
-  esfera: G('Básicas', 'Esfera', [], () => new THREE.SphereGeometry(1, 128, 80)),
-  cubo: G('Básicas', 'Cubo', [['Arredondamento', 0.12, 0, 0.9, 0.01]], r => new RoundedBoxGeometry(1.6, 1.6, 1.6, 10, Math.max(0.002, r * 0.8))),
-  toro: G('Básicas', 'Toro', [['Espessura', 0.32, 0.02, 0.6, 0.01]], e => new THREE.TorusGeometry(1 - e, e, 48, 160)),
+  esfera: G('Básicas', 'Esfera', [], () => new THREE.SphereGeometry(1, sg(128, 12), sg(80, 8))),
+  cubo: G('Básicas', 'Cubo', [['Arredondamento', 0.12, 0, 0.9, 0.01]], r => new RoundedBoxGeometry(1.6, 1.6, 1.6, Math.max(1, Math.floor(10 * detalhe + 0.2)), Math.max(0.002, r * 0.8))),
+  toro: G('Básicas', 'Toro', [['Espessura', 0.32, 0.02, 0.6, 0.01]], e => new THREE.TorusGeometry(1 - e, e, sg(48, 8), sg(160, 20))),
   piramide: G('Básicas', 'Pirâmide', [['Lados', 4, 3, 12, 1], ['Altura', 1.6, 0.3, 4, 0.05]], (l, h) => plano(new THREE.ConeGeometry(1.15, h, Math.round(l), 1)).rotateY(Math.PI / l)),
   anel: G('Básicas', 'Anel', [['Largura', 0.5, 0.02, 3, 0.01], ['Espessura', 0.1, 0.01, 0.6, 0.01]], (l, e) => torno([[1 - e, -l / 2, 0], [1, -l / 2, e * 0.4], [1, l / 2, e * 0.4], [1 - e, l / 2, e * 0.4], [1 - e, -l / 2, 0]], 160)),
-  aro: G('Básicas', 'Aro fino', [['Espessura', 0.03, 0.005, 0.2, 0.005]], e => new THREE.TorusGeometry(1, e, 20, 200)),
+  aro: G('Básicas', 'Aro fino', [['Espessura', 0.03, 0.005, 0.2, 0.005]], e => new THREE.TorusGeometry(1, e, sg(20, 5), sg(200, 28))),
   cilindro: G('Básicas', 'Cilindro', [['Altura', 1.6, 0.05, 8, 0.05], ['Chanfro', 0.08, 0, 0.5, 0.01]], (h, c) => torno([[0, -h / 2], [0.85, -h / 2, c], [0.85, h / 2, c], [0, h / 2]])),
   cone: G('Básicas', 'Cone', [['Altura', 1.8, 0.2, 5, 0.05]], h => torno([[0, -h / 2], [0.95, -h / 2, 0.08], [0.02, h / 2, 0.05], [0, h / 2]])),
-  capsula: G('Básicas', 'Cápsula', [['Comprimento', 1.1, 0, 6, 0.05]], c => new THREE.CapsuleGeometry(0.55, c, 24, 64)),
+  capsula: G('Básicas', 'Cápsula', [['Comprimento', 1.1, 0, 6, 0.05]], c => new THREE.CapsuleGeometry(0.55, c, sg(24, 4), sg(64, 12))),
   disco: G('Básicas', 'Disco', [['Espessura', 0.12, 0.01, 1, 0.01]], e => torno([[0, -e / 2], [1, -e / 2, e * 0.35], [1, e / 2, e * 0.35], [0, e / 2]], 128)),
   placa: G('Básicas', 'Placa', [['Largura', 2.4, 0.1, 12, 0.05], ['Altura', 1.4, 0.1, 12, 0.05], ['Cantos', 0.18, 0, 1, 0.01]], (w, h, r) => extrudar(retangulo(w, h, r), 0.12, 0.03)),
   octaedro: G('Geométricas', 'Octaedro', [], () => plano(new THREE.OctahedronGeometry(1.15))),
@@ -142,8 +144,14 @@ export function emCacos(g, cacos = 60, semente = 1) {
 }
 export function comBaricentro(g) { const q = g.index ? g.toNonIndexed() : g.clone(), n = q.attributes.position.count, b = new Float32Array(n * 3); for (let i = 0; i < n; i++) b[i * 3 + i % 3] = 1; q.setAttribute('aBari', new THREE.BufferAttribute(b, 3)); return q; }
 
-/** Constrói a geometria de uma camada já com os atributos que as deformações pedem. */
-export function geometriaDe(id, v, defs) {
+export const triangulos = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
+const LIMITE = 5e5;
+/** Constrói a geometria de uma camada já com os atributos que as deformações pedem. Com `copias`, reduz o detalhe até a camada inteira caber no limite de triângulos. */
+export function geometriaDe(id, v, defs, copias = 1) {
+  const g = construir(id, v, defs), total = triangulos(g) * copias; if (copias < 2 || total <= LIMITE) return g;
+  g.dispose(); detalhe = Math.max(0.05, Math.sqrt(LIMITE / total)); try { return construir(id, v, defs); } finally { detalhe = 1; }
+}
+function construir(id, v, defs) {
   let g;
   if (defs.D_MORPH) {
     g = malhaMorfo(id); const b = malhaMorfo(v.morfAlvo); g.setAttribute('aPosB', b.attributes.position); g.setAttribute('aNorB', b.attributes.normal);

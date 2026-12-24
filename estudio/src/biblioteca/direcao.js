@@ -22,12 +22,14 @@ export const LUZES = {
   alerta: ['Alerta vermelho', 'Vermelho industrial', 'vermelho', 0.9, [L('Vermelho', 'foco', -5, 6, 4, 7, '#ff2a1a', { ...S, ang: 30 }), L('Recorte', 'foco', 6, 3, -5, 4, '#ffffff', { ang: 22 })]],
   paleta: ['Cores da marca', 'Usa as três cores da paleta', 'degrade', 1, [L('Cor principal', 'foco', -6, 4, 6, 4.5, '@a', { ang: 30 }), L('Cor secundária', 'foco', 6, 4, 5, 4.5, '@b', { ang: 30 }), L('Detalhe', 'foco', 0, 5, -7, 5, '@c', { ang: 28 }), L('Topo', 'direcional', 0, 9, 3, 0.8, '#ffffff', S)]],
 };
-export const ambienteDe = comp => comp.camadas.find(c => c.tipo === 'ambiente');
+export const ambientesDe = comp => comp.camadas.filter(c => c.tipo === 'ambiente');
+/** Ambiente no ar no instante t. Em vídeos de várias cenas, cada uma tem o seu. */
+export const ambienteDe = (comp, t) => { const l = ambientesDe(comp); return (t === undefined ? null : l.filter(c => t >= c.ini - 1e-6 && t < c.fim).at(-1)) || l[0]; };
 /** Troca todas as luzes por um esquema pronto, posicionado em volta do que a câmera mira. */
 export function aplicarLuzes(comp, id, t = comp.duracao / 2) {
-  const [, , env, envInt, luzes] = LUZES[id], { alvo: [x, y, z], altura } = cameraEm(comp, t), u = altura / 7.6, amb = ambienteDe(comp), i = comp.camadas.findIndex(c => c.tipo === 'luz');
-  const novas = luzes.map(({ nome, p }) => novaCamada('luz', nome, { ...p, x: x + p.x * u, y: y + p.y * u, z: z + p.z * u, ax: x, ay: y, az: z, raioS: Math.max(6, 9 * u) }, {}, { ini: 0, fim: comp.duracao }));
-  comp.camadas = comp.camadas.filter(c => c.tipo !== 'luz'); comp.camadas.splice(Math.max(0, i < 0 ? comp.camadas.findIndex(c => c.tipo === 'camera') + 1 : Math.min(i, comp.camadas.length)), 0, ...novas);
+  const [, , env, envInt, luzes] = LUZES[id], { alvo: [x, y, z], altura } = cameraEm(comp, t), u = altura / 7.6, varios = ambientesDe(comp).length > 1, amb = ambienteDe(comp, t), [ini, fim] = varios && amb ? [amb.ini, amb.fim] : [0, comp.duracao], daqui = c => c.tipo === 'luz' && c.ini < fim - 1e-6 && c.fim > ini + 1e-6, i = comp.camadas.findIndex(daqui); // em vídeos de várias cenas, só a cena no ar muda
+  const novas = luzes.map(({ nome, p }) => novaCamada('luz', nome, { ...p, x: x + p.x * u, y: y + p.y * u, z: z + p.z * u, ax: x, ay: y, az: z, raioS: Math.max(6, 9 * u) }, {}, { ini, fim }));
+  comp.camadas = comp.camadas.filter(c => !daqui(c)); comp.camadas.splice(Math.max(0, i < 0 ? comp.camadas.findIndex(c => c.tipo === 'camera') + 1 : Math.min(i, comp.camadas.length)), 0, ...novas);
   if (amb) { amb.props.env = env; amb.props.envInt = envInt; delete amb.trilhas.envInt; delete amb.trilhas.exposicao; } return novas;
 }
 
@@ -60,16 +62,18 @@ export function aplicarCamera(comp, id, camada = null) {
 export function distanciar(c, f) { const v = completar(c); for (const [p, a] of [['x', 'ax'], ['y', 'ay'], ['z', 'az']]) { const m = c.trilhas[a] ? c.trilhas[a][0].v : v[a], g = q => +(m + (q - m) * f).toFixed(4); if (c.trilhas[p]) c.trilhas[p].forEach(k => { k.v = g(k.v); }); c.props[p] = g(v[p]); } if (v.tipoCam === 'orto') { if (c.trilhas.tamO) c.trilhas.tamO.forEach(k => { k.v *= f; }); c.props.tamO = +(v.tamO * f).toFixed(3); } }
 
 const DE_CENARIO = c => ['ambiente', 'camera', 'luz', 'planeta', 'portal', 'cortina', 'aguaViva', 'canos', 'tanque', 'linha'].includes(c.tipo) || TIPOS[c.tipo]?.cenario || (c.tipo === 'particulas' && completar(c).modo !== 'texto') || (c.tipo === 'forma' && completar(c).clones !== 'nao');
-/** Troca o mundo em volta e mantém textos, logo, produtos e objetos, reposicionados para a câmera nova. */
-export function trocarCenario(comp, id) {
-  const alvoAnt = cameraEm(comp, comp.duracao * 0.6), novo = montar({ duracao: CENARIOS[id].dur, paleta: comp.paleta }, k => CENARIOS[id].faz(k, { sem: true })); mudarDuracao(novo, comp.duracao); const alvo = cameraEm(novo, comp.duracao * 0.6), u = alvo.altura / alvoAnt.altura;
-  const ficam = comp.camadas.filter(c => !DE_CENARIO(c)), ids = new Set(ficam.map(c => c.id));
+/** Troca o mundo em volta e mantém textos, logo, produtos e objetos, reposicionados para a câmera nova. Em vídeos de várias cenas, com `t`, muda só a que está no ar naquele instante. */
+export function trocarCenario(comp, id, t) {
+  const amb = t !== undefined && ambientesDe(comp).length > 1 ? ambienteDe(comp, t) : null, ini = amb ? amb.ini : 0, d = amb ? amb.fim - amb.ini : comp.duracao, daqui = c => !amb || (c.ini > ini - 0.06 && c.fim < ini + d + 0.06);
+  const alvoAnt = cameraEm(comp, ini + d * 0.6), novo = montar({ duracao: CENARIOS[id].dur, paleta: comp.paleta }, k => CENARIOS[id].faz(k, { sem: true })); mudarDuracao(novo, d); const alvo = cameraEm(novo, d * 0.6), u = alvo.altura / alvoAnt.altura;
+  const sai = c => daqui(c) && DE_CENARIO(c), onde = amb ? Math.max(0, comp.camadas.findIndex(sai)) : 0, antes = comp.camadas.slice(0, onde), ficam = comp.camadas.filter(c => !sai(c)), ids = new Set(ficam.map(c => c.id));
+  if (amb) for (const c of novo.camadas) { c.ini += ini; c.fim += ini; }
   for (const c of ficam) {
-    if (c.pai && !ids.has(c.pai)) c.pai = null; if (TIPOS[c.tipo].d2 || c.pai) continue; const v = completar(c);
+    if (c.pai && !ids.has(c.pai)) c.pai = null; if (!daqui(c) || TIPOS[c.tipo].d2 || c.pai) continue; const v = completar(c);
     for (const [p, i] of [['x', 0], ['y', 1], ['z', 2]]) { const f = q => +(alvo.alvo[i] + (q - alvoAnt.alvo[i]) * u).toFixed(3); if (c.trilhas[p]) c.trilhas[p].forEach(k => { k.v = f(k.v); }); c.props[p] = f(v[p] || 0); }
     const tam = c.tipo === 'texto3d' ? ['tam', 'larg'] : ['e']; for (const p of tam) { if (c.trilhas[p]) c.trilhas[p].forEach(k => { k.v = +(k.v * u).toFixed(4); }); c.props[p] = +((v[p] ?? 1) * u).toFixed(4); }
   }
-  comp.camadas = [...novo.camadas, ...ficam]; return comp;
+  comp.camadas = [...antes, ...novo.camadas, ...ficam.filter(c => !antes.includes(c))]; return comp;
 }
 
 /** Paleta completa a partir de uma cor da marca. */

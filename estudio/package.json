@@ -6,7 +6,8 @@
   "scripts": {
     "construir": "node ferramentas/construir.mjs",
     "observar": "node ferramentas/construir.mjs --observar",
-    "miniaturas": "node ferramentas/miniaturas.cjs"
+    "miniaturas": "node ferramentas/miniaturas.cjs",
+    "previas": "node ferramentas/previas.cjs"
   },
   "dependencies": {
     "three": "0.188.0"

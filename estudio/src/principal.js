@@ -15,6 +15,7 @@ import { Projeto } from './ui/projeto.js';
 import { Biblioteca } from './ui/biblioteca.js';
 import { Editor } from './ui/editor.js';
 import { Previa } from './ui/previa.js';
+import { paletaDaCor } from './biblioteca/direcao.js';
 import { el, botao, janela, avisar, entregar, prepararEntrega, naClaude, deUrl, nomeArquivo, escolherArquivo, toque } from './ui/dom.js';
 
 const raiz = document.getElementById('app'), B = window.Banco, CHAVE = 'msx-prefs', paraUrl = b => new Promise((ok, erro) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => erro(r.error); r.readAsDataURL(b); });
@@ -24,14 +25,21 @@ function situacaoWebgl() { try { const c = document.createElement('canvas'), g =
 /** Dentro de um quadro protegido o navegador pode recusar mudar o endereço; o estúdio segue sem ele. */
 const endereco = (modo, url) => { try { history[modo](null, '', url); } catch (e) { /* sem endereço próprio */ } if (naClaude) try { sessionStorage.setItem('msx-rota', location.hash); } catch (e) { /* sem memória da aba */ } };
 const app = {
-  prefs: (() => { try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch (e) { return {}; } })(), midias: new Midias(B), marca: null, webgl: situacaoWebgl(), tela: null,
+  prefs: (() => { try { return JSON.parse(localStorage.getItem(CHAVE)) || {}; } catch (e) { return {}; } })(), midias: new Midias(B), marca: null, webgl: situacaoWebgl(), tela: null, naMarca: false, endereco,
   guardarPref(k, v) { this.prefs[k] = v; try { localStorage.setItem(CHAVE, JSON.stringify(this.prefs)); } catch (e) { /* sem armazenamento: vale só nesta visita */ } },
+  /* ---- favoritos ---- */
+  get favoritos() { return this._favoritos ||= new Set(Array.isArray(this.prefs.favoritos) ? this.prefs.favoritos : []); },
+  favoritar(id) { const f = this.favoritos; if (f.has(id)) f.delete(id); else f.add(id); this.guardarPref('favoritos', [...f]); document.querySelectorAll(`[data-fav="${CSS.escape(id)}"]`).forEach(b => b.ler?.()); this.bib?.aoFavoritar(); },
   criarRender(op) { if (this.webgl !== 'sem') { try { return new Render(op); } catch (e) { console.warn('WebGL:', e); this.webgl = 'sem'; this.avisarReserva(); } } return new RenderReserva(op); },
   batidas: comp => (comp.musica ? window.Som.batidasDoVideo(comp.musica) : []),
   avisarReserva() { avisar('Modo de reserva: este navegador está sem WebGL 2. Textos, formas e camadas 2D funcionam; reflexos, vidro, partículas e efeitos de lente não aparecem.', null, true); },
 
   /* ---- composições ---- */
   compDe(m) { const c = m.comp ? duplicarComposicao(m.comp, m.nome) : criarDeModelo(m); if (this.marca) c.marca = { ...this.marca, ...(m.comp?.marca?.logo ? m.comp.marca : {}) }; return c; },
+  /** Cores da marca numa composição. Templates claros continuam claros. */
+  pintarMarca(c) { if (!this.marca) return c; const n = parseInt((c.paleta.f || '#000000').slice(1), 16), claro = (n >> 16 & 255) * 0.3 + (n >> 8 & 255) * 0.59 + (n & 255) * 0.11 > 140; c.paleta = paletaDaCor(this.marca.cor, claro); return c; },
+  /** A composição como a biblioteca a mostra: nas cores da marca, quando a pessoa pede. */
+  compVista(m) { const c = this.compDe(m); return this.naMarca ? this.pintarMarca(c) : c; },
   async usar(m, pronta) { const c = pronta || this.compDe(m); c.id = novoId(); c.criado = Date.now(); await this.abrir(new Projeto(c, this), `#novo=${m.id}`); },
   async novo(formato) { const c = montar({ nome: 'Sem título', formato, desenho: formato, duracao: 6, marca: this.marca }, k => { k.amb({ env: 'estudio', fundo: 'brilho' }); k.cam({ z: 12, y: 0.4 }); k.luz('Luz principal', { tipoLuz: 'direcional', int: 2.2, x: -5, y: 7, z: 6, sombra: true }); }); await this.abrir(new Projeto(c, this), '#'); this.tela.painel?.('elementos'); },
   async abrir(p, hash) { this.tela?.desmontar?.(); this.tela?.destruir?.(); window.Som.parar(); this.projeto = p; if (location.hash !== hash) endereco('pushState', hash); const e = this.tela = new Editor(this, p); await e.montar(raiz); p.em('salvo', m => { if (p.modelo || !/^Salvo/.test(m)) return; const h = `#p=${p.comp.id}`; if (location.hash !== h) endereco('replaceState', h); }); return e; },
@@ -40,7 +48,7 @@ const app = {
   async editarModelo(m) { const p = new Projeto(validar(m.comp, TIPOS), this); p.modelo = m; p.mini = m.mini; p.gravar = (comp, mini) => B.salvar('meusModelos', Object.assign(m, { comp, nome: comp.nome, dur: comp.duracao, formato: comp.formato, mini: mini || m.mini })); await this.abrir(p, `#modelo=${m.id}`); },
   miniatura(comp, p) { const e = this.tela, agora = performance.now(); if (!(e instanceof Editor) || e.P !== p || e.relogio.ativo) return null; if (p.mini && agora - (p.capturada || 0) < 8000) return null; p.capturada = agora; return e.visor.captura(); },
   erroSalvar(e) { avisar(e?.name === 'QuotaExceededError' ? 'O espaço deste navegador acabou. Baixe o arquivo do projeto e apague projetos ou mídias antigas.' : 'O navegador não deixou salvar. Baixe o arquivo do projeto para não perder o trabalho.', { rot: 'Baixar', fn: () => this.baixarProjeto(this.projeto.comp) }, true); },
-  async casa(substituir) { if (this.projeto) await this.projeto.salvar(); this.projeto = null; this.tela?.destruir?.(); this.tela?.desmontar?.(); window.Som.parar(); if (location.hash) endereco(substituir ? 'replaceState' : 'pushState', location.pathname + location.search); document.title = 'Motion Studio X | VL Digital'; this.bib ||= new Biblioteca(this); this.tela = this.bib; await this.bib.montar(raiz); },
+  async casa(substituir, sec) { if (this.projeto) await this.projeto.salvar(); this.projeto = null; this.tela?.destruir?.(); this.tela?.desmontar?.(); window.Som.parar(); document.title = 'Motion Studio X | VL Digital'; this.bib ||= new Biblioteca(this); if (sec) this.bib.sec = sec; const h = this.bib.sec === 'inicio' ? '' : `#b=${encodeURIComponent(this.bib.sec)}`; if (location.hash !== h) endereco(substituir ? 'replaceState' : 'pushState', h || location.pathname + location.search); this.tela = this.bib; await this.bib.montar(raiz); },
 
   /* ---- arquivos ---- */
   async guardar(arq) {
@@ -70,7 +78,7 @@ const app = {
 app.previa = new Previa(app); app.midias.aoCarregar = () => { if (app.tela instanceof Editor) app.tela.visor.atualizar(false); };
 
 async function rota() {
-  const h = location.hash, m = /^#(p|novo|modelo)=(.+)$/.exec(h); if (!m) { await app.casa(true); return; } const [, k, id] = m; if (k === 'p') { await app.abrirProjeto(id); return; }
+  const h = location.hash, b = /^#b=(.+)$/.exec(h), m = /^#(p|novo|modelo)=(.+)$/.exec(h); if (!m) { await app.casa(true, b ? decodeURIComponent(b[1]) : 'inicio'); return; } const [, k, id] = m; if (k === 'p') { await app.abrirProjeto(id); return; }
   if (k === 'novo') { const q = [...MODELOS, ...CENAS].find(x => x.id === id) || await B.obter('meusModelos', id).catch(() => null); if (q) { await app.usar(q); return; } } else { const q = await B.obter('meusModelos', id).catch(() => null); if (q) { await app.editarModelo(q); return; } } await app.casa(true);
 }
 addEventListener('popstate', async () => { document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.querySelector('.menu')?.remove(); if (app.projeto) await app.projeto.salvar(); rota(); }); addEventListener('pagehide', () => app.projeto?.salvar()); document.addEventListener('visibilitychange', () => { if (document.hidden) app.projeto?.salvar(); });
@@ -79,7 +87,7 @@ const vistos = new Set(), falhou = e => { const m = String(e?.message || e); if 
 if (app.prefs.tl) document.documentElement.style.setProperty('--tl', `${app.prefs.tl}px`);
 window.MSX = app; prepararEntrega();
 /* No link do Claude o endereço não guarda qual projeto estava aberto. Se a página recarregar (o celular fechou a aba em segundo plano ou saiu uma versão nova), voltamos a ele. */
-if (naClaude && !location.hash) try { const r = sessionStorage.getItem('msx-rota'); if (/^#(p|novo|modelo)=/.test(r)) history.replaceState(null, '', r); } catch (e) { /* começa pela biblioteca */ }
+if (naClaude && !location.hash) try { const r = sessionStorage.getItem('msx-rota'); if (/^#(p|b|novo|modelo)=/.test(r)) history.replaceState(null, '', r); } catch (e) { /* começa pela biblioteca */ }
 /* Celular: o teclado cobre metade da tela. A altura acompanha a parte visível e, ao digitar, só ficam o vídeo e o campo. */
 {
   const h = document.documentElement, v = globalThis.visualViewport, alto = () => v?.height ?? innerHeight; let livre = 0, larg = 0, sai = 0, aberto = false;

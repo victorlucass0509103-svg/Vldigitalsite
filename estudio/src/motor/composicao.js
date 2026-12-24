@@ -16,7 +16,7 @@ export const NOMES_COR = { a: 'Principal', b: 'Secundária', c: 'Detalhe', t: 'T
 export const ordenar = ks => ks.sort((a, b) => a.t - b.t);
 export const paraTrilhas = (t = {}) => Object.fromEntries(Object.entries(t).map(([k, ks]) => [k, ordenar(ks.map(q => (Array.isArray(q) ? { t: q[0], v: q[1], e: q[2] || 'power2.out' } : { ...q })))]));
 export function novaCamada(tipo, nome, props = {}, trilhas = {}, extra = {}) {
-  const { mods = [], ...resto } = extra;
+  const { mods = [], ...r } = extra, resto = Object.fromEntries(Object.entries(r).filter(([, v]) => v !== undefined)); // um ajuste vazio não apaga o padrão
   return { id: novoId(), tipo, nome, ini: 0, fim: 0, visivel: true, trava: false, pai: null, props, trilhas: paraTrilhas(trilhas), layout: {}, ...resto,
     mods: mods.map(m => (Array.isArray(m) ? { id: novoId(), tipo: m[0], ...padraoMod(m[0]), ...m[1] } : m)) };
 }

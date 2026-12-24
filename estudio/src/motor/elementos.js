@@ -42,10 +42,10 @@ tipo('forma', {
   ],
   criar({ v, defs }) {
     if (v.clones !== 'nao') defs = { ...defs, D_ESCI: 1, ...(v.clCor > 0 ? { D_CORLUZ: 1 } : {}) };
-    const pint = new Pintura(v, defs, { lados: ['fita', 'mobius', 'flor', 'ondas'].includes(v.geo) ? THREE.DoubleSide : THREE.FrontSide }), g = geometriaDe(v.geo, v, defs);
+    const pint = new Pintura(v, defs, { lados: ['fita', 'mobius', 'flor', 'ondas'].includes(v.geo) ? THREE.DoubleSide : THREE.FrontSide }), pos = v.clones === 'nao' ? null : posicoesClone(v), g = geometriaDe(v.geo, v, defs, pos?.length);
     if (v.tex === 'degrade') { const b = g.boundingBox; pint.u.uFaixa.value.set(b.min.y, b.max.y); }
     if (v.clones === 'nao') { const m = malha(g, pint, v); return { obj: m, pint, aplicar(v, s, t) { pint.aplicar(v, s, t); }, liberar() { g.dispose(); pint.liberar(); } }; }
-    const pos = posicoesClone(v), n = pos.length, m = new THREE.InstancedMesh(g, pint.m, n), r = semear((v.semente || 1) + 50), al = pos.map(() => [r(), r(), r(), r()]), dmax = Math.max(0.01, ...pos.map(p => Math.hypot(p[0], p[1], p[2]))), d = pint.profundidade(); if (d) m.customDepthMaterial = d;
+    const n = pos.length, m = new THREE.InstancedMesh(g, pint.m, n), r = semear((v.semente || 1) + 50), al = pos.map(() => [r(), r(), r(), r()]), dmax = Math.max(0.01, ...pos.map(p => Math.hypot(p[0], p[1], p[2]))), d = pint.profundidade(); if (d) m.customDepthMaterial = d;
     m.castShadow = v.sombra !== false; m.receiveShadow = v.recebe !== false; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); let chave = '';
     return { obj: m, pint, aplicar(v, s, t) {
       const P = v.clEsp !== this.esp || v.clRaio !== this.raio ? posicoesClone(v) : this.pos || pos; this.pos = P; this.esp = v.clEsp; this.raio = v.clRaio;
@@ -72,7 +72,7 @@ export const contarTexto = v => String(v.texto ?? '').replace(/\{n(?::(\d))?\}/g
 tipo('texto3d', {
   rot: 'Texto 3D', g: 'Texto', material: 'cromo', deforma: true, sombra: true,
   campos: [
-    ...grupo('Texto', [txt('texto', 'Texto', 'MOTION', { area: true }), opc('fonte', 'Fonte', 'inter-tight', FONTES_OP, { refaz: true }), sim('caixa', 'Maiúsculas', false, { refaz: true }), num('tam', 'Tamanho', 1.6, 0.05, 20, 0.05), num('larg', 'Largura máxima', 9, 0.5, 60, 0.1, { refaz: true, fixo: true }), opc('alinha', 'Alinhar', 'centro', [['esquerda', 'Esquerda'], ['centro', 'Centro'], ['direita', 'Direita']], { refaz: true }),
+    ...grupo('Texto', [txt('texto', 'Texto', 'MOTION', { area: true }), opc('fonte', 'Fonte', 'inter-tight', FONTES_OP, { refaz: true }), sim('caixa', 'Maiúsculas', false, { refaz: true }), num('tam', 'Tamanho', 1.6, 0.05, 20, 0.05), num('larg', 'Largura máxima', 9, 0.5, 60, 0.1, { refaz: true, fixo: true }), opc('alinha', 'Alinhar', 'centro', [['esquerda', 'Esquerda'], ['centro', 'Centro'], ['direita', 'Direita']], { refaz: true }), sim('ancora', 'Posição marca a borda do texto', false),
       num('espaco', 'Espaço entre letras', 0, -0.2, 1.5, 0.005, { refaz: true, fixo: true }), num('linha', 'Altura da linha', 1, 0.6, 2.5, 0.01, { refaz: true, fixo: true }), num('num', 'Número (use {n} no texto)', 0, -1e9, 1e9, 1), sim('cabe', 'Encolher para caber no lugar do original', true, { refaz: true })]),
     ...grupo('Volume', [num('prof', 'Profundidade', 0.28, 0.01, 6, 0.01, { refaz: true, fixo: true }), num('chanfro', 'Chanfro', 0.022, 0, 0.15, 0.001, { refaz: true, fixo: true }), num('inflar', 'Inflar', 0, 0, 0.09, 0.001, { refaz: true, fixo: true }), opc('lado', 'Laterais', 'igual', [['igual', 'Mesmo material'], ['cor', 'Outra cor'], ['luz', 'Luminosas'], ['escuro', 'Escuras']], { refaz: true }), cor('corLado', 'Cor das laterais', '@b')]),
     ...grupo('Destaque (*palavra*)', [cor('corDest', 'Cor do destaque', '@a'), num('emisDest', 'Luz do destaque', 0, 0, 20, 0.05)]), ...LETRAS,
@@ -95,14 +95,14 @@ tipo('texto3d', {
     };
     const inst = { obj, get comp() { return comp; }, aplicar(v, s, t) {
       const texto = temNum ? contarTexto(v) : v.texto; if (texto !== chave) { chave = texto; refazer(texto); }
-      obj.scale.setScalar(v.tam * comp.escala); const uni = v.anUni, n = uni === 'letra' ? letras.length : uni === 'palavra' ? comp.palavras : uni === 'linha' ? comp.linhas : 1;
+      obj.scale.setScalar(v.tam * comp.escala); const borda = v.ancora ? (v.alinha === 'esquerda' ? comp.W / 2 : v.alinha === 'direita' ? -comp.W / 2 : 0) : 0, uni = v.anUni, n = uni === 'letra' ? letras.length : uni === 'palavra' ? comp.palavras : uni === 'linha' ? comp.linhas : 1;
       letras.forEach((l, j) => {
         const { c, eixo, m, ps } = l, i = uni === 'letra' ? j : uni === 'palavra' ? c.palavra : uni === 'linha' ? c.linha : 0, q = estadoLetra(v.anEstilo, v.an, v.sai, i, n, v.anOrdem, v.anSobra);
         // Por palavra ou linha, a unidade gira em torno do próprio centro.
         m.scale.x = 1; if (q.cifra && q.o > 0) { const ch = letraCifrada(t, i), h = geoLetra(v.fonte, ch, v.prof, v.chanfro, v.inflar); if (h && !l.g2) { m.geometry = h; m.scale.x = Math.min(1, c.w / larguraLetra(v.fonte, ch)); } } else if (!l.g2) { const h = geoLetra(v.fonte, c.ch, v.prof, v.chanfro, v.inflar); if (h && m.geometry !== h) m.geometry = h; }
         const on = v.ondaL ? Math.sin(t * 3 - j * 0.55) * v.ondaL * 0.22 : 0, vis = q.o > 0.003 && q.e > 0.002;
         eixo.visible = vis; if (!vis) return;
-        eixo.position.set(c.x + c.w / 2 + q.x + c.x * q.esp, c.y + comp.cap / 2 + q.y + on, q.z); eixo.rotation.set(q.rx * RAD, q.ry * RAD, q.rz * RAD); eixo.scale.setScalar(q.e);
+        eixo.position.set(borda + c.x + c.w / 2 + q.x + c.x * q.esp, c.y + comp.cap / 2 + q.y + on, q.z); eixo.rotation.set(q.rx * RAD, q.ry * RAD, q.rz * RAD); eixo.scale.setScalar(q.e);
         const vv = c.dest ? { ...v, cor: v.corDest, emis: Math.max(v.emis, v.emisDest), corEmis: v.emisDest ? v.corDest : v.corEmis } : v, op = v.op * q.o * (q.m ? limitar((1 + q.y / 1.1) * 1.6) : 1);
         ps[0].aplicar(vv, s, t, op); if (ps[1]) ps[1].aplicar({ ...vv, ...lado, ...(v.lado === 'escuro' ? {} : { cor: v.lado === 'luz' ? '#0a0a0c' : v.corLado, corEmis: v.corLado }) }, s, t, op);
       });
@@ -113,9 +113,15 @@ tipo('texto3d', {
 
 /* ---- logo do usuário em 3D ---- */
 export const iniciais = nome => { const p = String(nome || 'Sua Marca').trim().split(/\s+/); return /^[A-Z0-9]{2,3}$/.test(p[0]) ? p[0] : p.slice(0, 2).map(s => s[0]).join('').toUpperCase(); };
+/** Símbolo de exemplo, enquanto a pessoa não envia a logo nem escreve o nome: um cata-vento de quatro quartos de círculo. */
+export const SIMBOLO = { lado: 0.9, vao: 0.05 };
+function formasSimbolo() {
+  const { lado: s, vao: g } = SIMBOLO; return [0, 1, 2, 3].map(q => { const a = -q * Math.PI / 2, gira = (x, y) => new THREE.Vector2(x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)), p = [gira(-g - s, g)]; for (let i = 0; i <= 22; i++) { const b = Math.PI / 2 * (1 - i / 22); p.push(gira(-g - s + Math.cos(b) * s, g + Math.sin(b) * s)); } return new THREE.Shape(p); });
+}
 export function formasLogo(v, k) {
   const img = v.logo || k.marca?.logo ? k.midias.imagem(v.logo || k.marca.logo) : null;
   if (img) { const r = formasDaImagem(img); if (r.formas.length) return r; }
+  if (!v.sigla && !k.marca?.nome) { const L = 2 * (SIMBOLO.lado + SIMBOLO.vao); return { formas: formasSimbolo(), w: L, h: L }; }
   const c = comporLetras(v.sigla || iniciais(k.marca?.nome), { fonte: v.fonte || 'inter-tight' }), f = [], G0 = GLIFOS[v.fonte] || GLIFOS['inter-tight'], esc = Math.min(2 / c.W, 1.5 / c.H);
   c.itens.forEach(i => formasDe(G0.g[i.ch]?.[1] || []).forEach(s => f.push(deslocar(s, i.x, i.y, esc))));
   return { formas: f, w: c.W * esc, h: c.H * esc };

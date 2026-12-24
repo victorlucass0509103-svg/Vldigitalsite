@@ -49,7 +49,7 @@ export class Palco {
     for (const id of [...this.inst.keys()]) if (!vivos.has(id)) this.tirar(id);
     this.ordem = this.anim.itens.map(i => this.inst.get(i.c.id)).filter(Boolean);
     for (const i of this.ordem) { const pai = i.item.c.pai && this.inst.get(i.item.c.pai), alvo = pai && !this.circular(i.item.c) ? pai.mod : this.cena; if (i.raiz.parent !== alvo) alvo.add(i.raiz); }
-    this.amb = this.ordem.find(i => i.tipo === 'ambiente'); this.temLuzPropria = null;
+    this.ambs = this.ordem.filter(i => i.tipo === 'ambiente'); this.amb = this.ambs[0]; this.temLuzPropria = null;
   }
   circular(c) { const v = new Set([c.id]); let p = c.pai; while (p) { if (v.has(p)) return true; v.add(p); p = this.inst.get(p)?.item.c.pai; } return false; }
   tirar(id) { const i = this.inst.get(id); if (!i) return; i.raiz.removeFromParent(); try { i.vivo.liberar(); } catch (e) { console.warn(e); } this.inst.delete(id); }
@@ -71,6 +71,8 @@ export class Palco {
     this.camInst = cam; let ativa = camera || cam?.vivo.camera || this.camPadrao;
     if (ativa === this.camPadrao) { ativa.aspect = w / h; ativa.updateProjectionMatrix(); }
     if (camera) { camera.aspect = w / h; camera.updateProjectionMatrix?.(); camera.updateMatrixWorld(); }
+    // Cada cena pode ter o seu ambiente: vale o último que estiver no ar.
+    if (this.ambs.length > 1) { this.amb = this.ambs[0]; for (const i of this.ambs) if (i.item.dentro) this.amb = i; }
     this.livre = !!camera; this.camAtiva = ativa; const a = this.v = this.amb?.item.v || (this.vazio ||= completar({ tipo: 'ambiente', props: { f1: '#07080c', f2: '#141826', f3: '#2fe0f5', nevoaCor: '#07080c' } }));
     this.fundo.aplicar(a, T, w / h);
     if (this.ambientes) { const p = this.comp.paleta; this.cena.environment = this.ambientes.obter(a.env === 'arquivo' && !this.midias.dado(a.hdr, 'hdr') ? 'estudio' : a.env, p.a, p.b, p.c, a.env === 'arquivo' ? this.midias.dado(a.hdr, 'hdr') : null); this.cena.environmentIntensity = a.envInt; this.cena.environmentRotation.set(0, a.envRot * RAD, 0); }

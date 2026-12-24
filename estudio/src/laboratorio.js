@@ -25,3 +25,8 @@ import { LUZES, CAMERAS, aplicarLuzes, aplicarCamera, trocarCenario } from './bi
 import { RenderReserva } from './motor/reserva.js';
 import * as exportacao from './motor/exportacao.js';
 Object.assign(window.LAB, { ELEMENTOS, inserir, cenas2d, LUZES, CAMERAS, aplicarLuzes, aplicarCamera, trocarCenario, RenderReserva, exportacao });
+import { Animador } from './motor/animador.js';
+import { completar } from './motor/esquema.js';
+Object.assign(window.LAB, { Animador, completar });
+import { DESTAQUES } from './biblioteca/vitrine.js';
+Object.assign(window.LAB, { DESTAQUES });

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { semear } from '../base/ruido.js';
 
-export const AMBIENTES = { estudio: 'Estúdio suave', cromo: 'Cromo clássico', contraste: 'Contraste dramático', neon: 'Neon duplo', degrade: 'Degradê colorido', claro: 'Branco total', dourado: 'Interior dourado', poente: 'Pôr do sol', dia: 'Dia aberto', espaco: 'Espaço', aneis: 'Anéis de luz', grade: 'Teto de LED', vermelho: 'Alerta vermelho', arquivo: 'Meu HDRI' };
+export const AMBIENTES = { estudio: 'Estúdio suave', cromo: 'Cromo clássico', cromoPro: 'Cromo de estúdio', ouroPro: 'Ouro de estúdio', contraste: 'Contraste dramático', neon: 'Neon duplo', degrade: 'Degradê colorido', claro: 'Branco total', dourado: 'Interior dourado', poente: 'Pôr do sol', dia: 'Dia aberto', espaco: 'Espaço', aneis: 'Anéis de luz', grade: 'Teto de LED', vermelho: 'Alerta vermelho', arquivo: 'Meu HDRI' };
 const cor = (c, k = 1) => new THREE.Color(c).multiplyScalar(k);
 const domo = (cima, meio, baixo) => new THREE.Mesh(new THREE.SphereGeometry(40, 32, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { a: { value: cima }, b: { value: meio }, c: { value: baixo } },
   vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }', fragmentShader: 'uniform vec3 a,b,c; varying vec3 d; void main(){ float y = normalize(d).y; gl_FragColor = vec4(y > 0. ? mix(b, a, pow(y, .6)) : mix(b, c, pow(-y, .45)), 1.); }' }));
@@ -18,6 +18,9 @@ const MONTA = {
   contraste: () => [domo(cor('#0d0f14', 0.4), cor('#0a0b0f', 0.3), cor('#000000')), painel(-62, 8, 10, 1.5, 15, cor('#ffffff', 15)), painel(66, 12, 10, 1, 15, cor('#dfe8ff', 11)), painel(0, 70, 10, 13, 1.1, cor('#ffffff', 15)), painel(-25, 30, 10, 0.4, 9, cor('#ffffff', 5), 0.3), painel(150, 5, 10, 5, 9, cor('#8fa3c8', 0.8), 0.4), painel(-150, 5, 10, 5, 9, cor('#8fa3c8', 0.6), 0.4)],
   // Céu claro que escurece para cima, horizonte nítido e solo escuro: o reflexo clássico de metal cromado.
   cromo: () => { const d = domo(cor('#2b5fb8', 0.5), cor('#ffffff', 1.9), cor('#6b5648', 0.55)); d.material.fragmentShader = 'uniform vec3 a,b,c; varying vec3 d; void main(){ float y = normalize(d).y; vec3 u = mix(b, a, pow(clamp(y, 0., 1.), .5)), l = mix(vec3(.012,.012,.02), c, pow(clamp(-y, 0., 1.), .75)); gl_FragColor = vec4(mix(l, u, smoothstep(-.015, .03, y)), 1.); }'; return [d, painel(-50, 42, 10, 6, 5, cor('#ffffff', 5), 0.25), painel(70, 24, 10, 1, 9, cor('#ffffff', 4), 0.2)]; },
+  // Letras de frente refletem só o que está atrás da câmera: ali ficam faixas claras e escuras alternadas, que dão o contraste do metal de catálogo.
+  cromoPro: (a, b) => [domo(cor('#0b0d12', 0.5), cor('#05060a', 0.6), cor('#000000')), painel(0, 24, 10, 15, 2.6, cor('#ffffff', 5.2), 0.16), painel(0, 9.5, 10, 17, 0.55, cor('#ffffff', 3), 0.3), painel(0, -7, 10, 17, 1.5, cor('#cfd8ea', 0.55), 0.45), painel(0, -24, 10, 15, 2.4, cor('#ffffff', 1.1), 0.4), painel(0, 74, 10, 12, 4, cor('#ffffff', 7), 0.2), painel(-64, 10, 10, 2.6, 15, cor(a, 9), 0.25), painel(64, 10, 10, 2.6, 15, cor(b, 9), 0.25), painel(-34, 30, 10, 0.5, 11, cor('#ffffff', 9), 0.3), painel(38, 26, 10, 0.5, 11, cor('#ffffff', 7), 0.3), painel(180, 12, 10, 16, 3, cor('#ffffff', 2.4), 0.4)],
+  ouroPro: () => [domo(cor('#1a0f06', 0.7), cor('#0d0703', 0.7), cor('#000000')), painel(0, 25, 10, 15, 3, cor('#fff1d6', 5), 0.18), painel(0, 9, 10, 17, 0.6, cor('#ffe7bf', 3), 0.3), painel(0, -8, 10, 17, 1.6, cor('#b5702c', 0.6), 0.45), painel(0, -25, 10, 15, 2.4, cor('#ffcf8f', 1.1), 0.4), painel(0, 75, 10, 12, 4, cor('#fff4e0', 7), 0.2), painel(-62, 10, 10, 2.4, 15, cor('#ffdca6', 9), 0.25), painel(62, 10, 10, 2.4, 15, cor('#ff9d4a', 6), 0.25), painel(-32, 28, 10, 0.5, 11, cor('#ffffff', 8), 0.3), painel(180, 12, 10, 16, 3, cor('#ffc37a', 2.4), 0.4)],
   neon: (a, b) => [domo(cor(b, 0.03), cor('#0b0d14', 0.3), cor('#000000')), painel(-70, 5, 10, 2.2, 16, cor(a, 11)), painel(70, 5, 10, 2.2, 16, cor(b, 11)), painel(-20, 62, 10, 7, 1.4, cor('#ffffff', 4)), painel(170, 10, 10, 9, 2.4, cor(a, 2.4), 0.3), painel(35, -30, 10, 9, 1.2, cor(b, 3), 0.3)],
   degrade: (a, b, c) => [domo(cor('#ffffff', 0.9), cor(a, 0.32), cor(b, 0.25)), painel(-80, 15, 10, 9, 13, cor(a, 2.4), 0.5), painel(80, 10, 10, 9, 13, cor(b, 2.4), 0.5), painel(180, -10, 10, 11, 9, cor(c, 1.8), 0.5), painel(-15, 60, 10, 8, 4, cor('#ffffff', 6), 0.25), painel(30, 20, 10, 0.8, 9, cor('#ffffff', 4), 0.3)],
   claro: () => [domo(cor('#ffffff', 1.25), cor('#ffffff', 0.95), cor('#ffffff', 0.55)), painel(-45, 45, 10, 8, 7, cor('#ffffff', 3.4), 0.25), painel(60, 30, 10, 4, 9, cor('#ffffff', 2.2), 0.25), painel(170, 0, 10, 7, 12, cor('#3a4150', -0.35), 0.4)],
@@ -33,7 +36,7 @@ const MONTA = {
 export class Ambientes {
   constructor(renderer, lado = 512) { this.lado = lado; this.pm = new THREE.PMREMGenerator(renderer); this.mapas = new Map(); }
   obter(id, a, b, c, hdr) {
-    const colorido = ['neon', 'degrade', 'espaco', 'aneis'].includes(id), k = id === 'arquivo' ? 'hdr:' + (hdr?.uuid || '') : colorido ? [id, a, b, c].join() : id;
+    const colorido = ['neon', 'degrade', 'espaco', 'aneis', 'cromoPro'].includes(id), k = id === 'arquivo' ? 'hdr:' + (hdr?.uuid || '') : colorido ? [id, a, b, c].join() : id;
     let m = this.mapas.get(k);
     if (m) { this.mapas.delete(k); this.mapas.set(k, m); return m.texture; }
     if (id === 'arquivo' && hdr) m = this.pm.fromEquirectangular(hdr);

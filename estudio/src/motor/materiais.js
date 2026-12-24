@@ -129,10 +129,12 @@ void deforma(in vec3 p0, in vec3 n0, out vec3 p, out vec3 n){
 }
 `;
 const FRAG = /* glsl */`
-uniform float uT, uTexEsc, uRelevo, uDissolver; uniform vec3 uCor2, uDir, uDesl, uBorda; uniform vec2 uFaixa; varying vec3 vObj;
+uniform float uT, uTexEsc, uRelevo, uDissolver, uEnvK; uniform vec3 uCor2, uDir, uDesl, uBorda; uniform vec2 uFaixa; varying vec3 vObj;
 ${RUIDO}
 vec3 relevar(vec3 sp, vec3 n, float h, float fd){ vec3 dx = dFdx(sp), dy = dFdy(sp), a = cross(dy, n), b = cross(n, dx); float d = dot(dx, a)*fd; vec3 g = sign(d)*(dFdx(h)*a + dFdy(h)*b); return normalize(abs(d)*n - g); }
 `;
+/* O Three.js só usa a força de reflexo do material quando ele tem mapa próprio; com o ambiente na cena, cada objeto precisa multiplicar a sua aqui. */
+const REFLEXO = THREE.ShaderChunk.envmap_physical_pars_fragment.replaceAll('* envMapIntensity', '* envMapIntensity*uEnvK');
 /** Liga deformações e padrões a um material do Three.js. */
 function injetar(mat, u, defs, tex, soVertice) {
   const chave = Object.keys(defs).join() + '|' + tex + '|' + (soVertice ? 'p' : 'c');
@@ -148,7 +150,7 @@ function injetar(mat, u, defs, tex, soVertice) {
     s.vertexShader = s.vertexShader.replace('#include <beginnormal_vertex>', 'vec3 dP, dN; deforma(position, normal, dP, dN); vec3 objectNormal = dN; vObj = position;\n#if defined(USE_INSTANCING) && defined(D_ESCI)\nvObj *= vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vObj += instanceMatrix[3].xyz*vec3(1.,0.,1.);\n#endif\n#ifdef USE_TANGENT\nvec3 objectTangent = vec3(tangent.xyz);\n#endif')
       .replace('#include <begin_vertex>', 'vec3 transformed = dP;');
     const p = PADROES[tex];
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG).replace('#include <envmap_physical_pars_fragment>', REFLEXO)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float xR = 0., xH = 0., xE = 1., xM = metalness;
         #ifdef D_DISS
@@ -201,7 +203,7 @@ export class Pintura {
     this.defs = defs; this.tex = v.tex || ''; this.holo = v.base === 'holo' || v.base === 'arame';
     const n = x => ({ value: x });
     this.u = { uT: n(0), uExplosao: n(0), uExpRaio: n(2), uLiq: n(0), uLiqEsc: n(1.4), uLiqVel: n(0.4), uTorc: n(0), uOnda: n(0), uOndaFreq: n(2), uOndaVel: n(1), uGlitch: n(0), uMorph: n(0), uDobra: n(0), uDissolver: n(0),
-      uTexEsc: n(1), uRelevo: n(0), uCor2: n(new THREE.Color()), uBorda: n(new THREE.Color()), uDir: n(new THREE.Vector3(0, 1, 0)), uDesl: n(new THREE.Vector3()), uFaixa: n(new THREE.Vector2(-1, 1)) };
+      uTexEsc: n(1), uRelevo: n(0), uEnvK: n(1), uCor2: n(new THREE.Color()), uBorda: n(new THREE.Color()), uDir: n(new THREE.Vector3(0, 1, 0)), uDesl: n(new THREE.Vector3()), uFaixa: n(new THREE.Vector2(-1, 1)) };
     if (this.holo) {
       this.m = new THREE.ShaderMaterial({ uniforms: { ...this.u, uCor: n(new THREE.Color()), uForca: n(1), uOp: n(1) }, vertexShader: HOLO_V, fragmentShader: HOLO_F, defines: { ...defs }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
     } else {
@@ -224,7 +226,7 @@ export class Pintura {
     const forca = v.emis * s.brilho;
     if (this.holo) { cor(m.uniforms.uCor.value, v.cor); m.uniforms.uForca.value = forca; m.uniforms.uOp.value = op; return; }
     u.uTexEsc.value = v.texEsc; u.uRelevo.value = v.relevo; cor(u.uCor2.value, v.cor2); cor(u.uBorda.value, v.corEmis === '#ffffff' ? v.cor : v.corEmis).multiplyScalar(6);
-    cor(m.color, v.cor); m.metalness = v.metal; m.roughness = Math.max(0.015, v.rug); m.envMapIntensity = v.env;
+    cor(m.color, v.cor); m.metalness = v.metal; m.roughness = Math.max(0.015, v.rug); u.uEnvK.value = v.env;
     m.clearcoat = v.verniz; m.clearcoatRoughness = 0.04; m.iridescence = v.irid; m.iridescenceIOR = 1.35; m.iridescenceThicknessMaximum = 420;
     m.transmission = v.trans; m.ior = v.ior; m.thickness = v.esp; m.dispersion = v.trans ? v.disp : 0;
     if (v.trans) { cor(m.attenuationColor, v.cor); m.attenuationDistance = v.cor.toLowerCase() === '#ffffff' ? Infinity : 1.6; if (m.attenuationDistance !== Infinity) m.color.lerp(BRANCO, 0.6); }
