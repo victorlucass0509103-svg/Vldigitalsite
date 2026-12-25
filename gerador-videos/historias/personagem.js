@@ -69,15 +69,15 @@ function cabeca(v, p) {
   if (p.chapeu) p.chapeu();
 }
 function braco(v, s, alvo, dobra, segura) {
-  const o = [76 * s, -458], a = 112, b = 112; let dx = alvo[0] - o[0], dy = alvo[1] - o[1], d = Math.hypot(dx, dy) || 1; const m = a + b - 2; if (d > m) { dx *= m / d; dy *= m / d; d = m; }
+  const lg = v.larg || 1, br = v.braco || 1, o = [76 * s * lg, -458], a = 112, b = 112; let dx = alvo[0] - o[0], dy = alvo[1] - o[1], d = Math.hypot(dx, dy) || 1; const m = a + b - 2; if (d > m) { dx *= m / d; dy *= m / d; d = m; }
   const an = Math.atan2(dy, dx), q = Math.acos(clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)) * dobra * (dy < -20 ? s : -s), hx = o[0] + dx, hy = o[1] + dy; let ex = o[0] + Math.cos(an + q) * a, ey = o[1] + Math.sin(an + q) * a;
   if (alvo[1] < -466 && alvo[0] * s < 130) { ex = 164 * s; ey = -348; } // mão no rosto: cotovelo aberto e baixo
   if (segura?.tras) G(hx, hy, {}, segura.tras);
-  TB(`M${o[0]} ${o[1]}L${ex} ${ey}L${hx} ${hy}`, 30, v.pele, 6);
-  const u = .62; if (!v.regata) TB(v.mangaLonga ? `M${o[0]} ${o[1]}L${ex} ${ey}L${lerp(ex, hx, .8)} ${lerp(ey, hy, .8)}` : `M${o[0]} ${o[1]}L${lerp(o[0], ex, u)} ${lerp(o[1], ey, u)}`, 44, v.roupa, 6);
+  TB(`M${o[0]} ${o[1]}L${ex} ${ey}L${hx} ${hy}`, 30 * br, v.pele, 6);
+  const u = .62; if (!v.regata) TB(v.mangaLonga ? `M${o[0]} ${o[1]}L${ex} ${ey}L${lerp(ex, hx, .8)} ${lerp(ey, hy, .8)}` : `M${o[0]} ${o[1]}L${lerp(o[0], ex, u)} ${lerp(o[1], ey, u)}`, 44 * Math.max(1, br * .92), v.roupa, 6);
   const r = Math.atan2(hy - ey, hx - ex) * 57.3;
   if (segura?.meio) G(hx, hy, {}, segura.meio);
-  G(hx, hy, { r }, () => { E(8, 0, 26, 23, v.pele, 6); L('M14 -10H28M16 2H31M14 13H26', 4, '#0007'); });
+  G(hx, hy, { r }, () => { E(8, 0, 26 * Math.sqrt(br), 23 * Math.sqrt(br), v.pele, 6); L('M14 -10H28M16 2H31M14 13H26', 4, '#0007'); });
   if (segura?.frente) G(hx, hy, {}, segura.frente);
   return [hx, hy];
 }
@@ -86,13 +86,15 @@ function pessoa(v, p) {
   if (p.sombra !== 0) E(p.x + 10, p.y + 4, 150 * s, 24 * s, '#0004', 0);
   G(p.x, p.y, { sx: s * (p.vira || 1), sy: s, r: p.r || 0 }, () => {
     const sx = p.sent ? 46 : 0, passo = p.anda ? osc(t, 1.9) : 0;
-    const perna = (l, dy) => { const kx = l * (36 + sx), ky = p.sent ? -205 : -130; TB(p.sent ? `M${34 * l} -252L${kx} ${ky}L${kx} -34` : `M${34 * l} -262L${38 * l} ${-34 - dy}`, v.short ? 40 : 52, v.short ? v.pele : v.calca, 6); if (v.short) TB(`M${34 * l} -262L${36 * l} -190`, 58, v.calca, 6); F(`M${(p.sent ? kx : 38 * l) - 34} ${-2 - dy}q-8 -38 30 -40h16q36 8 34 40Z`, v.sapato || '#fff', 6); };
+    const ag = p.agacha || 0; const perna = (l, dy) => { if (ag) { TB(`M${34 * l} ${-262 + 130 * ag}L${(38 + 74 * ag) * l} ${-140 + 26 * ag}L${46 * l} -34`, v.short ? 40 : 52, v.short ? v.pele : v.calca, 6); if (v.short) TB(`M${34 * l} ${-262 + 130 * ag}L${(36 + 52 * ag) * l} ${-190 + 60 * ag}`, 58, v.calca, 6); F(`M${46 * l - 34} -2q-8 -38 30 -40h16q36 8 34 40Z`, v.sapato || '#fff', 6); return; } const kx = l * (36 + sx), ky = p.sent ? -205 : -130; TB(p.sent ? `M${34 * l} -252L${kx} ${ky}L${kx} -34` : `M${34 * l} -262L${38 * l} ${-34 - dy}`, v.short ? 40 : 52, v.short ? v.pele : v.calca, 6); if (v.short) TB(`M${34 * l} -262L${36 * l} -190`, 58, v.calca, 6); F(`M${(p.sent ? kx : 38 * l) - 34} ${-2 - dy}q-8 -38 30 -40h16q36 8 34 40Z`, v.sapato || '#fff', 6); };
     perna(-1, Math.max(0, passo) * 34); perna(1, Math.max(0, -passo) * 34);
-    G(0, -250, { r: (p.incl || 0) + res * 1.1, sy: 1 + res * .006 }, () => c.translate(0, 250) || (() => {
+    G(0, -250 + 130 * ag, { r: (p.incl || 0) + res * 1.1, sy: 1 + res * .006 }, () => c.translate(0, 250) || (() => {
       R(-24, -512, 48, 50, 10, v.pele, 6);
+      c.save(); c.scale(v.larg || 1, 1);
       if (v.vestido) F('M-62 -486Q0 -502 62 -486 84 -476 80 -430L74 -330 112 -168Q0 -140 -112 -168L-74 -330 -80 -430Q-84 -476 -62 -486Z', v.roupa);
       else F('M-62 -486Q0 -502 62 -486 86 -476 84 -430L76 -246Q0 -228 -76 -246L-84 -430Q-86 -476 -62 -486Z', v.roupa);
       F('M34 -490Q86 -476 84 -430L78 -262Q50 -246 40 -250 62 -380 34 -490Z', '#0000001f', 0);
+      c.restore();
       if (v.gola) F(v.gola === 'v' ? 'M-30 -494 0 -440 30 -494' : 'M-40 -492-12 -450 0 -476 12 -450 40 -492', v.corGola || '#fff', 6);
       else L('M-34 -492Q0 -464 34 -492', 6);
       if (v.listras) for (let i = 0; i < 4; i++) L(`M-78 ${-430 + i * 46}Q0 ${-416 + i * 46} 78 ${-430 + i * 46}`, 12, v.listras);
@@ -101,12 +103,18 @@ function pessoa(v, p) {
       if (p.peito) p.peito();
       const gi = osc(t, .55, 1, v.fase || 0), e = p.mE || [-114 + gi * 7, -264 + gi * 5], d = p.mD || [114 + gi * 7, -264 - gi * 5], alto = m => m[1] < -500 || p.frente;
       if (!alto(e)) braco(v, -1, e, p.dE ?? 1, p.sE); if (!alto(d)) braco(v, 1, d, p.dD ?? 1, p.sD);
-      G(0, -500, { r: (p.cab || 0) + osc(t, .36, 2.4, v.fase || 0) }, () => { c.translate(0, 500 + res * 2); cabeca(v, p); });
+      G(0, -500, { r: (p.cab || 0) + osc(t, .36, 2.4, v.fase || 0) }, () => { c.translate(0, 500 + res * 2 + (v.afunda || 0)); cabeca(v, p); });
       if (alto(e)) braco(v, -1, e, p.dE ?? 1, p.sE); if (alto(d)) braco(v, 1, d, p.dD ?? 1, p.sD);
     })());
   });
 }
 const EL = {
+  leo: { pele: '#e3ab80', cabelo: 'franja', cab: '#3a2a22', roupa: '#e8503a', calca: '#2b2f3c', short: 1, regata: 1, larg: .8, braco: .78, sapato: '#fff', fase: .6 },
+  rita: { pele: '#7a4a30', cabelo: 'rabo', cab: '#1d1416', roupa: '#22b39a', calca: '#2b2f3c', regata: 1, braco: 1.25, larg: 1.02, brinco: '#ffd02e', sapato: '#ff5f7e', fase: 1.4 },
+  nando: { pele: '#c68a5e', cabelo: 'crespo', cab: '#241815', roupa: '#4f7fe0', calca: '#2b2f3c', short: 1, sapato: '#ffd02e', fase: .9 },
+  zuleide: { pele: '#a06a45', cabelo: 'coque', cab: '#e6e2dc', laco: '#ff4d6d', roupa: '#ff7fb0', calca: '#6a4fc0', oculos: '#7a3a5a', rugas: 1, corSobr: '#e6e2dc', regata: 1, alt: .9, sapato: '#8dffb0', fase: 1.9 },
+  igor: { pele: '#f0c09a', cabelo: 'topete', cab: '#7a4a24', roupa: '#3aa565', calca: '#2b2f3c', short: 1, sardas: 1, sapato: '#fff', fase: .4 },
+  paulao: { pele: '#8a5a3c', cabelo: 'raspado', cab: '#1d1512', roupa: '#ffb02e', calca: '#2b2f3c', short: 1, regata: 1, larg: 1.55, braco: 1.9, alt: 1.04, barba: '#1d1512dd', sapato: '#e8503a', fase: 1.2 },
   caio: { pele: '#d99a6c', cabelo: 'topete', cab: '#2d1c17', roupa: '#2f9e6e', calca: '#33405f', barba: '#2d1c1740', fase: .3 },
   livia: { pele: '#f3c6a2', cabelo: 'longo', cab: '#3a1f2b', roupa: '#f2b632', calca: '#3b4a7a', brinco: '#ff5f9e', fase: 1.1, mangaLonga: 1 },
   jorge: { pele: '#b9794d', cabelo: 'lados', cab: '#c9c6c0', roupa: '#4a78b8', listras: '#e9eef6', calca: '#6a5a48', bigode: '#c9c6c0', oculos: '#3a2a20', rugas: 1, gola: 'polo', sapato: '#7a4a2c', fase: .7 },

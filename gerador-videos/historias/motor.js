@@ -31,13 +31,13 @@ function T(s, x, y, px, o = {}) {
 }
 // imagem com contorno de tinta (recorte do produto real)
 const _sil = new Map();
-function silhueta(img) {
-  let s = _sil.get(img); if (s) return s;
+function silhueta(img, tom = INK) {
+  const ch = img.src.length + tom; let s = _sil.get(ch); if (s) return s;
   s = new OffscreenCanvas(img.width, img.height); const q = s.getContext('2d');
-  q.drawImage(img, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = INK; q.fillRect(0, 0, s.width, s.height); _sil.set(img, s); return s;
+  q.drawImage(img, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = tom; q.fillRect(0, 0, s.width, s.height); _sil.set(ch, s); return s;
 }
-function IMG(img, h, b = 6) { // centrada na origem, com altura h
-  const w = img.width * h / img.height, s = silhueta(img);
+function IMG(img, h, b = 6, tom) { // centrada na origem, com altura h
+  const w = img.width * h / img.height, s = silhueta(img, tom);
   for (let i = 0; i < 16; i++) c.drawImage(s, -w / 2 + Math.cos(i * Math.PI / 8) * b, -h / 2 + Math.sin(i * Math.PI / 8) * b, w, h);
   c.drawImage(img, -w / 2, -h / 2, w, h);
 }

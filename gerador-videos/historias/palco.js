@@ -8,20 +8,20 @@ function palavras(f) { // '*a b* c' -> [{bruto, w, cor}]
   const out = []; let cor = '';
   for (const tk of f.split(/\s+/).filter(Boolean)) {
     let s = tk; const a = s.match(/^[*#]/); if (a) { cor = a[0] === '*' ? 'a' : 'v'; s = s.slice(1); }
-    const fecha = /[*#]/.test(s); s = s.replace(/[*#]/g, ''); out.push({ bruto: s, w: s.replace(/[.,:;…]+/g, '').toUpperCase(), cor }); if (fecha) cor = '';
+    const fecha = /[*#]/.test(s); s = s.replace(/[*#]/g, ''); const [ve, fa] = s.split('=').map(x => x.replace(/_/g, ' ')); out.push({ bruto: fa || ve, w: ve.replace(/[.,:;…]+/g, '').toUpperCase(), cor, n: limpa(ve) }); if (fecha) cor = '';
   }
   return out;
 }
 let ATUAL = null;
 function estima(h) { let t = 0; return h.planos.map((p, i) => { const ini = t, ps = palavras(p.f).map(w => { const d = .11 + w.bruto.length * .052 + (/[.!?…]$/.test(w.bruto) ? .28 : /[,:;]$/.test(w.bruto) ? .14 : 0), r = { ini: t, fim: t + d - .03 }; t += d; return r; }); t += (p.pausa ?? PAUSA); return { ini, fim: t, palavras: ps }; }); }
 function prepara(nome, tempos) {
-  const h = { A1, A2, A3, A4, A5, ...(typeof B1 === 'undefined' ? {} : { B1, B2, B3, B4, B5 }) }[nome], tm = tempos || estima(h);
-  const ps = h.planos.map((p, i) => { const w = palavras(p.f); return { ...p, ...tm[i], ws: w.map((q, j) => ({ ...q, ...tm[i].palavras[j], plano: i, n: limpa(q.bruto) })) }; });
+  const h = { A1, A2, A3, A4, A5, ...(typeof C1 === 'undefined' ? {} : { C1, C2, C3 }), ...(typeof B1 === 'undefined' ? {} : { B1, B2, B3, B4, B5 }) }[nome], tm = tempos || estima(h);
+  const ps = h.planos.map((p, i) => { const w = palavras(p.f); return { ...p, ...tm[i], ws: w.map((q, j) => ({ ...q, ...tm[i].palavras[j], plano: i })) }; });
   ps.forEach((p, i) => { if (i + 1 < ps.length) p.fim = ps[i + 1].ini; });
   ATUAL = { h, v: EL[h.heroi], ps, bs: blocos(ps.flatMap(p => p.ws)), dur: ps.at(-1).fim };
   const quando = (p, q) => q === undefined ? .15 : typeof q === 'number' ? q : achar(p, q) - p.ini;
   const ev = []; ps.forEach((p, i) => { if (p.desl && i) ev.push(['papel', p.ini - .04]); for (const g of p.g || []) ev.push([g[1].startsWith('grito') ? 'impacto' : 'estalo', p.ini + quando(p, g[4])]); for (const f of p.fx || []) ev.push([f[0], p.ini + quando(p, f[1])]); });
-  return { dur: ATUAL.dur, eventos: ev, surpresa: ps.find(p => p.tom === 'surpresa')?.ini, planos: ps.map(p => ({ f: p.f, texto: p.ws.map(w => w.bruto).join(' '), pausa: p.pausa ?? PAUSA, tom: p.tom || '', vitrine: p.c === CM.vitrine, ini: p.ini, fim: p.fim })) };
+  return { dur: ATUAL.dur, eventos: ev, surpresa: ps.find(p => p.tom === 'surpresa')?.ini, planos: ps.map(p => ({ f: p.f, texto: p.ws.map(w => w.bruto).join(' '), tokens: p.ws.map(w => w.bruto), pausa: p.pausa ?? PAUSA, tom: p.tom || '', vitrine: p.c === CM.vitrine, ini: p.ini, fim: p.fim })) };
 }
 function achar(p, q) { const [a, n] = q.split('#'), ig = p.ws.filter(w => w.n === a), l = ig.length ? ig : p.ws.filter(w => w.n.startsWith(a)), w = l[(n || 1) - 1]; if (!w) { if (q !== '@') console.log(`ERRO palavra "${q}" não está em: ${p.f}`); return 1e6; } return w.ini; }
 function plano(p, t) {

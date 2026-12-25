@@ -29,7 +29,7 @@ def abrir(p, nome, tempos):
     pg.on("pageerror", lambda e: erros.append(str(e)))
     pg.on("console", lambda m: erros.append(m.text) if "ERRO" in m.text else None)
     pg.goto((AQUI / "palco.html").as_uri())
-    pg.evaluate("f => inicia(f)", {"toyadent": "data:image/png;base64," + base64.b64encode((AQUI / "arte/toyadent.png").read_bytes()).decode()})
+    pg.evaluate("f => inicia(f)", {f.stem: "data:image/png;base64," + base64.b64encode(f.read_bytes()).decode() for f in (AQUI / "arte").glob("*.png")})
     info = pg.evaluate("([n, t]) => prepara(n, t)", [nome, tempos])
     return nav, pg, info, erros
 
@@ -63,7 +63,7 @@ def renderizar(nome, pasta, saida, pool, n):
     if erros:
         raise RuntimeError(f"{nome}: {erros[:3]}")
     voz, sr = sf.read(Path(pasta, f"{nome}.wav"))
-    som = mixar(voz, sr, [(e, t) for e, t in info["eventos"]], info["surpresa"], passo=int(nome[1]) - 1)
+    som = mixar(voz, sr, [(e, t) for e, t in info["eventos"]], info["surpresa"], passo=int(nome[1]) - 1, treino=nome[0] == "C")
     total = round(info["dur"] * QPS)
     with tempfile.TemporaryDirectory() as tmp:
         c = [round(i * total / n) for i in range(n + 1)]

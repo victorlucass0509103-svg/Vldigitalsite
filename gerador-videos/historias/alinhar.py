@@ -9,7 +9,7 @@ import torch
 import torchaudio.functional as AF
 from transformers import Wav2Vec2ForCTC
 
-FALADO = {"tiktok": "tic toc", "shop": "chopp", "usb": "u esse be", "link": "linque"}
+FALADO = {"tiktok": "tic toc", "shop": "chopp", "usb": "u esse be", "link": "linque", "whey": "uei", "lab": "leb", "pix": "pics", "kit": "quite"}
 
 
 def main():
@@ -34,8 +34,8 @@ def main():
             alvo, dono, n = [], [], 0
             donos = []
             for i in range(i0, i1 + 1):
-                for j, w in enumerate(ps[i]["texto"].split()):
-                    k = re.sub(r"[^\w'-]", "", w.lower())
+                for j, w in enumerate(ps[i].get("tokens") or ps[i]["texto"].split()):
+                    k = re.sub(r"[^\w' -]", "", w.lower())
                     k = FALADO.get(k, k).replace("-", " ")
                     for ch in k:
                         c = barra if ch == " " else voc.get(ch)
@@ -58,7 +58,7 @@ def main():
                 s, e, nota = lim[d]
                 tempos[i] = tempos[i] or []
                 tempos[i].append({"ini": round(ini + s * passo, 3), "fim": round(ini + e * passo, 3)})
-                notas.append((float(np.mean(nota)), ps[i]["texto"].split()[j], round(ini + s * passo, 1)))
+                notas.append((float(np.mean(nota)), (ps[i].get("tokens") or ps[i]["texto"].split())[j], round(ini + s * passo, 1)))
         planos = []
         for i, t in enumerate(tempos):
             planos.append({"ini": 0 if i == 0 else round(t[0]["ini"] - 0.06, 3), "fim": info["dur"] if i == len(ps) - 1 else 0, "palavras": t})

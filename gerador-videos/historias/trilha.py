@@ -69,10 +69,10 @@ def soma(f, s, seg, v=1.0):
         f[i:i + n] += s[:n] * v
 
 
-def musica(dur, virada, passo=0):
+def musica(dur, virada, passo=0, treino=False):
     """Pizzicato na ponta dos pés até a virada; depois ukulele, sininho e palmas."""
     f = np.zeros(int(SR * dur) + SR)
-    b = 60 / 112
+    b = 60 / (122 if treino else 112)
     cache = {}
     def cd(n, *a):
         return cache.setdefault((n, a), corda(n, *a))
@@ -110,6 +110,9 @@ def musica(dur, virada, passo=0):
                 soma(f, shaker, t + i * b, 0.3)
                 soma(f, shaker, t + (i + 0.5) * b, 0.45)
                 soma(f, bumbo if i % 2 == 0 else palma, t + i * b, 0.5 if i % 2 == 0 else 0.35)
+                if treino:  # bumbo em todos os tempos e baixo pulsante
+                    soma(f, bumbo, t + i * b, 0.4)
+                    soma(f, cd(r - 12, 0.22, 0.2, 0.985), t + (i + 0.5) * b, 0.5)
             for i, q in enumerate(melB[k]):
                 if q is not None:
                     soma(f, sininho(72 + q), t + i * b / 2, 0.2)
@@ -119,7 +122,7 @@ def musica(dur, virada, passo=0):
     return f / (np.abs(f).max() + 1e-9)
 
 
-def mixar(voz, sr_voz, eventos, virada, passo=0, vol=0.13):
+def mixar(voz, sr_voz, eventos, virada, passo=0, vol=0.13, treino=False):
     dur = len(voz) / sr_voz
     n = int(dur * SR)
     v = np.interp(np.arange(n) / SR, np.arange(len(voz)) / sr_voz, voz)
@@ -138,7 +141,7 @@ def mixar(voz, sr_voz, eventos, virada, passo=0, vol=0.13):
     for nome, t in eventos:
         if 0 <= t < dur + 1:
             soma(fx, EFEITOS[nome], t, VOL[nome])
-    m = musica(dur, virada, passo)
+    m = musica(dur, virada, passo, treino)
     fala = np.minimum(1, env / 0.05)
     fala = np.convolve(fala[::480], np.ones(25) / 25, "same")
     m *= vol * (1.5 - 0.6 * np.interp(p, np.arange(len(fala)) * 480, fala))
