@@ -119,6 +119,11 @@ export function cameras(t: number, seq: [t: number, c: Camera, dur?: number][]):
 /** Desenha o conteúdo através da câmera, com o ajuste manual da cena. */
 export function filmar(q: Quadro, c: Camera, f: () => void, tremor = 0) {
   const { ctx, t } = q, aj = q.cena.camera;
+  // “refazer a cena”: outro enquadramento para a mesma ação
+  const vis = q.cena.visual, vr = 'params' in vis ? Number(vis.params.camera ?? 0) % 4 : 0, pr = q.t / Math.max(0.5, q.dur);
+  if (vr === 1) c = { ...c, z: c.z * (1.1 + 0.1 * pr), y: c.y - 26, r: (c.r ?? 0) - 0.026 };
+  else if (vr === 2) c = { ...c, z: c.z * (1.02 - 0.08 * pr), x: c.x + 34 * (pr - 0.5), y: c.y + 8 };
+  else if (vr === 3) c = { ...c, z: c.z * (1.16 - 0.1 * pr), x: c.x - 30 * (pr - 0.5), r: (c.r ?? 0) + 0.024 };
   const z = c.z * (aj ? aj.aproximar : 1);
   const viva = 2.4;
   const x = c.x + (aj?.x ?? 0) + ondular(t * 0.42, 11) * viva + Math.sin(t * 71) * tremor;

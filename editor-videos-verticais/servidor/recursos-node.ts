@@ -10,7 +10,7 @@ import { RECURSOS, dentro } from './caminhos.ts';
 import { exigirFfmpeg } from './ffmpeg.ts';
 
 let fontes = false;
-export function registrarFontes() { if (fontes) return; GlobalFonts.registerFromPath(path.join(RECURSOS, 'fontes/Rubik.ttf'), 'Rubik'); fontes = true; }
+export function registrarFontes() { if (fontes) return; GlobalFonts.registerFromPath(path.join(RECURSOS, 'fontes/Rubik.ttf'), 'Rubik'); GlobalFonts.registerFromPath(path.join(RECURSOS, 'fontes/PatrickHand.ttf'), 'Patrick Hand'); fontes = true; }
 export const novaTela = (l: number, a: number) => { const canvas = createCanvas(l, a); return { canvas: canvas as unknown as Desenhavel, ctx: canvas.getContext('2d') as unknown as Ctx, bruto: canvas }; };
 
 /** Entrega os quadros de um clipe em ordem, sem guardar o vídeo inteiro na memória. */

@@ -109,6 +109,27 @@ export const telaReceita: Tela = (ctx, w, h, t) => {
   });
 };
 
+const barra = (ctx: Ctx, w: number, h: number, titulo: string, cor: string) => { ctx.fillStyle = cor; ctx.fillRect(0, 0, w, h * 0.15); ctx.fillStyle = '#ffffff'; ctx.font = `700 ${w * 0.1}px Rubik`; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic'; ctx.fillText(titulo, w * 0.08, h * 0.118); };
+export const telaAula: Tela = (ctx, w, h, t) => {
+  ctx.fillStyle = '#f4f7ff'; ctx.fillRect(0, 0, w, h); barra(ctx, w, h, 'Aula 3', '#4d63c9');
+  ctx.fillStyle = '#21345c'; ctx.fillRect(w * 0.06, h * 0.19, w * 0.88, h * 0.3); ctx.strokeStyle = '#ffd45e'; ctx.lineWidth = w * 0.022; ctx.lineCap = 'round'; ctx.beginPath(); for (let i = 0; i <= 20; i++) { const x = w * (0.12 + 0.76 * (i / 20)), y = h * (0.35 - Math.sin((i / 20) * 6 + t) * 0.08); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); } ctx.stroke();
+  ctx.fillStyle = '#ffffff'; ctx.font = `600 ${w * 0.075}px Rubik`; ctx.fillText('y = seno de x', w * 0.12, h * 0.245);
+  for (let i = 0; i < 4; i++) { ctx.fillStyle = i === Math.floor(t * 0.5) % 4 ? '#ffd45e' : '#d6def5'; retangulo(ctx, w * 0.06, h * (0.55 + i * 0.1), w * 0.88, h * 0.07, w * 0.03); ctx.fill(); }
+};
+export const telaChamada: Tela = (ctx, w, h, t) => {
+  const g = ctx.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#ffd8a8'); g.addColorStop(1, '#f7a98b'); ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  const y = Math.sin(t * 2) * h * 0.006; ctx.fillStyle = '#6d5bb0'; elipse(ctx, w * 0.5, h * 0.98, w * 0.46, h * 0.28); ctx.fill(); ctx.fillStyle = '#d9d5de'; elipse(ctx, w * 0.5, h * 0.43 + y, w * 0.3, h * 0.17); ctx.fill(); ctx.fillStyle = '#e0a881'; elipse(ctx, w * 0.5, h * 0.5 + y, w * 0.25, h * 0.145); ctx.fill();
+  ctx.fillStyle = '#2a1a2e'; for (const l of [-1, 1]) { elipse(ctx, w * (0.5 + l * 0.09), h * 0.485 + y, w * 0.024, w * 0.03); ctx.fill(); } ctx.strokeStyle = '#2a1a2e'; ctx.lineWidth = w * 0.022; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(w * 0.5, h * 0.53 + y, w * 0.085, 0.3, Math.PI - 0.3); ctx.stroke();
+  ctx.fillStyle = '#e7604d'; elipse(ctx, w * 0.5, h * 0.9, w * 0.105, w * 0.105); ctx.fill(); ctx.fillStyle = 'rgba(30,20,40,.55)'; retangulo(ctx, w * 0.3, h * 0.1, w * 0.4, h * 0.05, w * 0.05); ctx.fill(); ctx.fillStyle = '#fff'; ctx.font = `600 ${w * 0.075}px Rubik`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(`04:${String(10 + Math.floor(t) % 50)}`, w * 0.5, h * 0.127);
+};
+export const telaTreino: Tela = (ctx, w, h, t) => {
+  ctx.fillStyle = '#fff7e6'; ctx.fillRect(0, 0, w, h); barra(ctx, w, h, 'Treino', '#e7604d'); const k = (Math.sin(t * 3) + 1) / 2, cy = h * 0.42;
+  ctx.fillStyle = '#ffd98a'; elipse(ctx, w * 0.5, cy, w * 0.36, w * 0.36); ctx.fill(); ctx.strokeStyle = '#2f3b6b'; ctx.lineWidth = w * 0.06; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(w * 0.5, cy - h * 0.04); ctx.lineTo(w * 0.5, cy + h * 0.06); ctx.lineTo(w * 0.4, cy + h * 0.14); ctx.moveTo(w * 0.5, cy + h * 0.06); ctx.lineTo(w * 0.6, cy + h * 0.14); ctx.moveTo(w * 0.32, cy - h * (0.02 + 0.09 * k)); ctx.lineTo(w * 0.5, cy - h * 0.03); ctx.lineTo(w * 0.68, cy - h * (0.02 + 0.09 * k)); ctx.stroke(); ctx.fillStyle = '#2f3b6b'; elipse(ctx, w * 0.5, cy - h * 0.085, w * 0.075, w * 0.075); ctx.fill();
+  ctx.fillStyle = '#2b1c1c'; ctx.font = `800 ${w * 0.2}px Rubik`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText(`0:${String(30 - (Math.floor(t) % 30)).padStart(2, '0')}`, w * 0.5, h * 0.78); ctx.fillStyle = '#f0dcc0'; ctx.fillRect(w * 0.1, h * 0.86, w * 0.8, h * 0.03); ctx.fillStyle = '#e7604d'; ctx.fillRect(w * 0.1, h * 0.86, w * 0.8 * ((t / 30) % 1), h * 0.03);
+};
+/** O que aparece na tela combina com o lugar da história. */
+export const telaDo = (cenario?: string): Tela => ({ quarto: telaAula, escritorio: telaAula, academia: telaTreino, sala: telaChamada, varanda: telaChamada } as Record<string, Tela>)[cenario ?? ''] ?? telaReceita;
+
 export interface Celular {
   /** Centro da borda de baixo, no espaço do objeto. */
   base: V3;

@@ -25,10 +25,10 @@ function pote(ctx: Ctx, tr: Traco, x: number, y: number, w: number, h: number, d
 export function cozinhaFundo(ctx: Ctx, tr: Traco, t: number) {
   const parede = '#bfe4d8', det = tr.id === 'detalhado';
   if (det) { const g = ctx.createLinearGradient(0, 0, 0, 1050); g.addColorStop(0, '#a9d6cb'); g.addColorStop(0.55, '#cfeee2'); g.addColorStop(1, '#a7d3c6'); ctx.fillStyle = g; } else ctx.fillStyle = parede;
-  ctx.fillRect(-500, -500, 2080, 1700);
+  ctx.fillRect(-700, -600, 2480, 1900);
   // azulejo
   const azY = 742;
-  ctx.fillStyle = '#fdf3de'; ctx.fillRect(-500, azY, 2080, 400);
+  ctx.fillStyle = '#fdf3de'; ctx.fillRect(-700, azY, 2480, 700);
   ctx.strokeStyle = '#e6d5b4'; ctx.lineWidth = 4;
   for (let x = -480; x < 1600; x += 92) { ctx.beginPath(); ctx.moveTo(x, azY); ctx.lineTo(x, azY + 300); ctx.stroke(); }
   for (let y = azY + 92; y < azY + 300; y += 92) { ctx.beginPath(); ctx.moveTo(-500, y); ctx.lineTo(1580, y); ctx.stroke(); }

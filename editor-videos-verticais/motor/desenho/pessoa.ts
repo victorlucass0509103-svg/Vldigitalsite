@@ -19,6 +19,8 @@ export interface PoseBraco {
   vira?: 1 | -1;
   /** Braço desenhado atrás do tronco. */
   atras?: boolean;
+  /** Passa por cima da mesa (padrão: decide pela altura da mão). */
+  plano?: 'corpo' | 'mesa';
 }
 
 export interface Pose {
@@ -666,7 +668,7 @@ function pernas(ctx: Ctx, tr: Traco, s: Esqueleto) {
     let pe = p(s.quadril.x + l * 46 * k, base);
     if (pn.modo === 'anda') { const f = (pn.fase ?? 0) * TAU + (l > 0 ? Math.PI : 0); pe = p(s.quadril.x + Math.cos(f) * 88 * k, base - Math.max(0, Math.sin(f)) * 44 * k); }
     if (pn.modo === 'senta') pe = p(q.x + l * 60 * k, base);
-    const j = dobrar(q, pe, 172 * k, 172 * k, pn.modo === 'senta' ? l : -1);
+    const j = pn.modo === 'senta' ? dobrar(q, pe, 124 * k, 176 * k, -l) : dobrar(q, pe, 172 * k, 172 * k, -1);
     const f = () => membro(ctx, q, j, p(pe.x, pe.y - 34 * k), 60 * k);
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     f(); ctx.lineWidth = 60 * k + (tr.id === 'simples' ? tr.largura * 2 * 0.9 : 4); ctx.strokeStyle = tr.id === 'simples' ? tr.contorno : escurecer(m.roupa.calca, 0.5); ctx.stroke();

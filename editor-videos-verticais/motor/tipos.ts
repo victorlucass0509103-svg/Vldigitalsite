@@ -216,6 +216,8 @@ export interface Versao {
   formato: FormatoId;
   modoVoz: ModoVoz;
   arco: string;
+  /** Qual dos começos e finais alternativos do arco está em uso. */
+  variacao?: number;
   semente: number;
   elenco: Integrante[];
   narrador: VozEscolhida;
