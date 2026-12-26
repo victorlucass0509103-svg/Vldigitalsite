@@ -40,7 +40,7 @@ O editor roda no computador e o celular serve de tela. Os dois precisam estar no
 3. A janela preta mostra um endereço, parecido com `http://192.168.0.15:4580`, e um código de 6 números.
 4. No iPhone, abra o **Safari**, digite o endereço inteiro, com `http://`, e depois o código.
 
-O código muda a cada vez que o editor é aberto. Serve do iPhone 8 em diante, com iOS 16.4 ou mais novo.
+O código muda a cada vez que o editor é aberto. Use um iPhone com **iOS 17 ou mais novo**: no iOS 16 o editor abre, mas os avisos podem ficar atrás das janelas.
 
 **Enviar do iPhone:** toque em **Fotos, vídeos ou áudio**. Fotos em HEIC são convertidas sozinhas. Para o formato de conversa com a câmera, grave as tomadas no aplicativo Câmera e envie todas de uma vez: elas entram na montagem na ordem dos nomes.
 
