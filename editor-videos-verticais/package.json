@@ -5,14 +5,16 @@
   "type": "module",
   "description": "Editor local de vídeos verticais de produto",
   "engines": {
-    "node": ">=20"
+    "node": ">=20.11"
   },
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "node scripts/construir.mjs",
     "start": "node programa/servidor.mjs",
     "test": "vitest run",
-    "tipos": "tsc --noEmit"
+    "tipos": "tsc --noEmit",
+    "navegador": "node testes/navegador/rodar.mjs",
+    "pacote": "node scripts/empacotar.mjs"
   },
   "dependencies": {
     "@napi-rs/canvas": "1.2.1",

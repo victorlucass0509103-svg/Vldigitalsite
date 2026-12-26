@@ -2,6 +2,7 @@
 import { type Canvas, GlobalFonts, createCanvas, loadImage } from '@napi-rs/canvas';
 import type { ChildProcess } from 'node:child_process';
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import type { Ctx } from '../motor/desenho/base.ts';
 import type { Desenhavel, Recursos } from '../motor/desenho/palco.ts';
@@ -10,7 +11,7 @@ import { RECURSOS, dentro } from './caminhos.ts';
 import { exigirFfmpeg } from './ffmpeg.ts';
 
 let fontes = false;
-export function registrarFontes() { if (fontes) return; GlobalFonts.registerFromPath(path.join(RECURSOS, 'fontes/Rubik.ttf'), 'Rubik'); GlobalFonts.registerFromPath(path.join(RECURSOS, 'fontes/PatrickHand.ttf'), 'Patrick Hand'); fontes = true; }
+export function registrarFontes() { if (fontes) return; for (const [arq, nome] of [['Rubik.ttf', 'Rubik'], ['PatrickHand.ttf', 'Patrick Hand']]) GlobalFonts.register(fs.readFileSync(path.join(RECURSOS, 'fontes', arq)), nome); fontes = true; }
 export const novaTela = (l: number, a: number) => { const canvas = createCanvas(l, a); return { canvas: canvas as unknown as Desenhavel, ctx: canvas.getContext('2d') as unknown as Ctx, bruto: canvas }; };
 
 /** Entrega os quadros de um clipe em ordem, sem guardar o vídeo inteiro na memória. */

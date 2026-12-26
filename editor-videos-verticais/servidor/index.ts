@@ -33,7 +33,7 @@ export function criarProjetoExemplo(): Projeto {
 }
 function abrirNoSistema(alvo: string, selecionar = false) {
   const w = process.platform === 'win32', m = process.platform === 'darwin';
-  const [cmd, args] = w ? ['explorer.exe', selecionar ? [`/select,${alvo}`] : [alvo]] as const : m ? ['open', selecionar ? ['-R', alvo] : [alvo]] as const : ['xdg-open', [selecionar ? path.dirname(alvo) : alvo]] as const;
+  const [cmd, args] = w ? ['explorer.exe', selecionar ? [`/select,"${alvo}"`] : [alvo]] as const : m ? ['open', selecionar ? ['-R', alvo] : [alvo]] as const : ['xdg-open', [selecionar ? path.dirname(alvo) : alvo]] as const;
   const p = spawn(cmd, [...args], { detached: true, stdio: 'ignore', windowsVerbatimArguments: w && selecionar }); p.on('error', () => {}); p.unref();
 }
 const daRede = () => Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i!.address);

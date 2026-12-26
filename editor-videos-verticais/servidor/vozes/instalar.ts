@@ -7,7 +7,9 @@ import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { PACOTES, type PacoteDeVoz, VOZES_LOCAIS } from '../../motor/vozes.ts';
 import { RAIZ, TEMP, VOZES, dentro } from '../caminhos.ts';
+import unbzip2 from 'unbzip2-stream';
 import { Falha } from '../projetos.ts';
+import { extrairTar } from '../tar.ts';
 import { fecharNeural, pacoteInstalado } from './neural.ts';
 
 export type EstadoPacote = 'ausente' | 'baixando' | 'instalando' | 'instalado' | 'erro';
@@ -55,33 +57,8 @@ async function baixarEInstalar(p: PacoteDeVoz, url: string, s: SituacaoPacote, s
   } finally { fs.rmSync(pac, { force: true }); fs.rmSync(provisoria, { recursive: true, force: true }); }
 }
 
-/** Descompacta sem depender de programas do Windows. Só grava arquivos comuns dentro da pasta de destino. */
+/** O pacote da voz é um .tar.bz2 grande: descompacta em partes e conta o que já leu. */
 export async function extrairTarBz2(origem: string, destino: string, sinal?: AbortSignal, aoLer: (bytes: number) => void = () => {}) {
-  const unbz2 = exigir('unbzip2-stream') as () => NodeJS.ReadWriteStream, entrada = fs.createReadStream(origem); let lidos = 0;
-  entrada.on('data', (b) => { lidos += b.length; aoLer(lidos); });
-  let sobra = Buffer.alloc(0), falta = 0, preenche = 0, fd: number | null = null, longo = '';
-  const fechar = () => { if (fd !== null) fs.closeSync(fd); fd = null; };
-  fs.mkdirSync(destino, { recursive: true });
-  const saida = new Transform({
-    transform(b: Buffer, _e, ok) {
-      try {
-        let d = sobra.length ? Buffer.concat([sobra, b]) : b;
-        while (d.length) {
-          if (falta > 0) { const n = Math.min(falta, d.length); if (fd !== null) fs.writeSync(fd, d, 0, n); falta -= n; d = d.subarray(n); if (!falta) fechar(); continue; }
-          if (preenche > 0) { const n = Math.min(preenche, d.length); preenche -= n; d = d.subarray(n); continue; }
-          if (d.length < 512) break;
-          const c = d.subarray(0, 512); d = d.subarray(512); if (c.every((x) => x === 0)) continue;
-          const txt = (a: number, n: number) => { const f = c.indexOf(0, a); return c.toString('utf8', a, f < 0 || f > a + n ? a + n : f); }, tam = Number.parseInt(txt(124, 12).trim() || '0', 8), tipo = String.fromCharCode(c[156] || 48), pre = txt(257, 5) === 'ustar' ? txt(345, 155) : '';
-          let nome = longo || (pre ? `${pre}/${txt(0, 100)}` : txt(0, 100)); preenche = (512 - (tam % 512)) % 512; falta = tam;
-          if (tipo === 'L') { if (d.length < tam + preenche) { sobra = Buffer.concat([c, d]); falta = preenche = 0; return ok(); } longo = d.toString('utf8', 0, tam).replace(/\0.*$/s, ''); d = d.subarray(tam + preenche); falta = preenche = 0; continue; }
-          longo = ''; nome = nome.replace(/^(?:\.\/)+/, ''); if (!nome) continue;
-          const alvo = dentro(destino, nome);
-          if (tipo === '5') fs.mkdirSync(alvo, { recursive: true }); else if (tipo === '0') { fs.mkdirSync(path.dirname(alvo), { recursive: true }); fd = fs.openSync(alvo, 'w'); if (!tam) fechar(); }
-        }
-        sobra = Buffer.from(d); ok();
-      } catch (e) { ok(e as Error); }
-    },
-  });
-  try { saida.resume(); await pipeline(entrada, unbz2(), saida, { signal: sinal }); } finally { fechar(); }
-  if (falta > 0) throw new Error('O arquivo da voz está incompleto.');
+  const entrada = fs.createReadStream(origem); let lidos = 0; entrada.on('data', (b) => { lidos += b.length; aoLer(lidos); });
+  await extrairTar([entrada, unbzip2()], destino, { sinal });
 }

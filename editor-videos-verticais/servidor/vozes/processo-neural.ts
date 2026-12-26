@@ -8,12 +8,14 @@ const exigir = createRequire(path.join(RAIZ, 'package.json'));
 const motores = new Map<string, any>();
 
 function abrir(p: Pedido) {
+  // caminhos relativos: a biblioteca não entende acentos no caminho completo do Windows (C:\\Users\\João…)
+  process.chdir(p.pasta);
   let m = motores.get(p.pasta);
   if (m) return m;
-  const s = exigir('sherpa-onnx-node'), j = (n: string) => path.join(p.pasta, n);
+  const s = exigir('sherpa-onnx-node');
   const modelo = p.motor === 'kokoro'
-    ? { kokoro: { model: j(p.modelo), voices: j('voices.bin'), tokens: j('tokens.txt'), dataDir: j('espeak-ng-data'), dictDir: j('dict'), lexicon: j('lexicon-us-en.txt'), lang: 'pt-br' } }
-    : { vits: { model: j(p.modelo), tokens: j('tokens.txt'), dataDir: j('espeak-ng-data') } };
+    ? { kokoro: { model: p.modelo, voices: 'voices.bin', tokens: 'tokens.txt', dataDir: 'espeak-ng-data', dictDir: 'dict', lexicon: 'lexicon-us-en.txt', lang: 'pt-br' } }
+    : { vits: { model: p.modelo, tokens: 'tokens.txt', dataDir: 'espeak-ng-data' } };
   m = new s.OfflineTts({ model: { ...modelo, numThreads: 3, provider: 'cpu', debug: false }, maxNumSentences: 1 });
   motores.set(p.pasta, m);
   return m;
