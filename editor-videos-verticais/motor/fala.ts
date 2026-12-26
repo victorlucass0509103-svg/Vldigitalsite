@@ -50,13 +50,14 @@ export function contarSilabas(palavra: string): number {
 const separar = (texto: string) => texto.trim().split(/\s+/).filter(Boolean);
 const pausaDe = (w: string): number => (/(…|\.\.\.)["”')]*$/.test(w) ? 2.8 : /[.!?]["”')]*$/.test(w) ? 2.1 : /[;:—–]["”')]*$/.test(w) ? 1.3 : /,["”')]*$/.test(w) ? 1 : 0);
 
-const SILABA = 0.145;
+/** Medido nas vozes locais: 0,4 s de ataque e respiro mais o tempo das sílabas. */
+const SILABA = 0.133, ATAQUE = 0.4;
 
 /** Duração provável de uma fala de conversa, em segundos. */
 export function duracaoEstimada(texto: string, velocidade = 1): number {
   const ws = separar(texto);
   if (!ws.length) return 0;
-  let s = 0.06;
+  let s = ATAQUE;
   ws.forEach((w, i) => { s += contarSilabas(w) * SILABA + 0.02; if (i < ws.length - 1) s += pausaDe(w) * SILABA; });
   return s / velocidade;
 }

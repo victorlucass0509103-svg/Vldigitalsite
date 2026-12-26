@@ -13,7 +13,7 @@ export type Falas = [de: number, ate: number][];
 export type Params = Record<string, unknown>;
 export interface Som { som: string; marca?: string; em?: number; volume?: number }
 /** Informações em texto para descrever a tomada a quem vai gravar ou gerar a cena em outra ferramenta. */
-export interface Falando { esq: string; dir: string; o: string; um: string; no: string; funcao: string; /** Frase inteira sobre a função: “O suporte abre”. */ frase: string; improviso: string; grande: boolean; params: Params }
+export interface Falando { esq: string; dir: string; o: string; um: string; no: string; funcao: string; /** Frase inteira sobre a função: “O suporte abre”. */ frase: string; /** O que se vê acontecer: “O suporte abre”. */ movimento: string; improviso: string; grande: boolean; params: Params }
 export interface AcaoDef {
   id: string;
   nome: string;

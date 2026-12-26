@@ -33,7 +33,7 @@ export function instrucoesDaCena(pr: Projeto, v: Versao, cenaId: string): string
     if (p.midias.length) L.push('Use a foto ou o clipe original como referência. Preserve rótulo, cores e proporções.');
     L.push('Não acrescente funções, resultados, medidas, preços ou textos que não estejam aqui.'); L.push('');
   }
-  L.push('MOVIMENTOS, EM ORDEM'); d.movimentos.forEach((z, k) => L.push(`${k + 1}. ${z}`)); L.push('');
+  L.push('MOVIMENTOS, EM ORDEM'); d.movimentos.filter((z) => z.trim()).forEach((z, k) => L.push(`${k + 1}. ${z}`)); L.push('');
   if (d.olhar) L.push('OLHAR', d.olhar, ''); if (d.maos) L.push('MÃOS', d.maos, '');
   if (d.objetoNoInicio || d.objetoNoFim) L.push('POSIÇÃO DO OBJETO', `Primeiro quadro: ${minuscula(d.objetoNoInicio || 'fora de quadro.')}`, `Último quadro: ${minuscula(d.objetoNoFim || 'fora de quadro.')}`, '');
   L.push('FALAS EXATAS');

@@ -4,7 +4,14 @@ rem Sem acentos aqui de proposito: o Prompt de Comando antigo se perde com eles.
 chcp 65001 >nul 2>&1
 title Editor de videos verticais
 cd /d "%~dp0"
-if not exist "programa\servidor.mjs" goto :semextrair
+if not exist "programa\servidor.mjs" if exist "package.json" goto :semprograma
+if not exist "programa\servidor.mjs" goto :semprograma
+echo.
+echo  Esta pasta tem so o codigo-fonte. Use o ZIP pronto para usar ou, com o Node.js instalado,
+echo  rode nesta pasta: npm install  e depois  npm run build
+goto :parar
+
+:semextrair
 set "NODE="
 if exist "programas\node\node.exe" set "NODE=%~dp0programas\node\node.exe"
 if not defined NODE call :procurar

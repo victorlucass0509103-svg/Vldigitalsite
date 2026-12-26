@@ -79,6 +79,13 @@ describe('mídias enviadas', () => {
     const px = await c.pedir<Buffer>('GET', `/api/projetos/${id}/arquivos/${ms[0].proxy}`); expect(px.cab.get('content-type')).toBe('video/mp4');
     const r = await fetch(`${c.base}/api/projetos/${id}/arquivos/${ms[0].proxy}`, { headers: { range: 'bytes=0-99' } }); expect(r.status).toBe(206); expect((await r.arrayBuffer()).byteLength).toBe(100); expect(r.headers.get('content-range')).toBe(`bytes 0-99/${px.corpo.length}`);
   }, 40000);
+  it('vídeo de celular: respeita a rotação e o áudio que começa depois da imagem', async () => {
+    // clarão e bipe no segundo 1; o áudio só começa em 0,4 s no arquivo
+    ff('-f', 'lavfi', '-i', "color=black:s=480x270:r=30:d=3,drawbox=color=white:t=fill:enable='between(t,1,1.2)'", '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', novo('v.mp4')); ff('-f', 'lavfi', '-i', "aevalsrc='if(between(t,0.6,0.9),0.6*sin(2*PI*440*t),0)':d=2.4:s=44100", '-c:a', 'aac', novo('a.m4a'));
+    ff('-display_rotation', '90', '-i', novo('v.mp4'), '-itsoffset', '0.4', '-i', novo('a.m4a'), '-map', '0:v', '-map', '1:a', '-c', 'copy', novo('celular.mov'));
+    const m = await c.enviar(id, novo('celular.mov')); expect(m.estado, m.erro).toBe('pronta'); expect(m.altura!).toBeGreaterThan(m.largura!); const w = (await c.pedir<Buffer>('GET', `/api/projetos/${id}/arquivos/${m.audio}`)).corpo, x = new Int16Array(w.buffer.slice(w.byteOffset + 44, w.byteOffset + (w.length & ~1))); let k = 0; while (k < x.length && Math.abs(x[k]) < 3000) k++; expect(Math.abs(k / 48000 - 1)).toBeLessThan(0.034);
+    ff('-i', path.join(pasta, 'projetos', id, m.proxy!), '-vf', 'scale=4:4,format=gray', '-f', 'rawvideo', novo('luz.raw')); const luz = fs.readFileSync(novo('luz.raw')); let q = 0; while (q * 16 < luz.length && luz[q * 16] < 128) q++; expect(Math.abs(q / 30 - 1)).toBeLessThan(0.034);
+  }, 30000);
   it('gravação do navegador (WebM sem duração no cabeçalho) entra como voz aparada', async () => {
     ff('-f', 'lavfi', '-i', "aevalsrc='if(between(t,0.8,1.9),0.3*sin(2*PI*220*t),0)':d=3:s=48000", '-c:a', 'libopus', '-f', 'webm', '-live', '1', novo('fala.webm'));
     const m = await c.enviar(id, novo('fala.webm'), '&origem=gravada'); expect(m).toMatchObject({ tipo: 'audio', origem: 'gravada', estado: 'pronta' }); expect(m.duracao!).toBeGreaterThan(1.05); expect(m.duracao!).toBeLessThan(1.6);

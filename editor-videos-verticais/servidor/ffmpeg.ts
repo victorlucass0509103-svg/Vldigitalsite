@@ -50,9 +50,9 @@ export async function sondar(arquivo: string): Promise<Sondagem> {
   return { duracao: d ? +d[1] * 3600 + +d[2] * 60 + +d[3] : 0, largura: tam ? +tam[1] : undefined, altura: tam ? +tam[2] : undefined, giro: giro ? Math.round(+giro[1]) : 0, qps: Number(v?.[1].match(/([\d.]+) fps/)?.[1]) || undefined, temVideo: !!v && !/attached pic/.test(v[1]), temAudio: a, codec: v?.[1].split(/[ ,(]/)[0] };
 }
 
-/** Devolve amostras de 32 bits, um vetor por canal. */
-export async function decodificar(arquivo: string, canais: 1 | 2, sr = 48000): Promise<Float32Array[]> {
-  const b = await rodar(['-v', 'error', '-i', arquivo, '-map', '0:a:0', '-ac', String(canais), '-ar', String(sr), '-f', 'f32le', 'pipe:1']).fim;
+/** Devolve amostras de 32 bits, um vetor por canal. `daImagem`: conta o tempo desde o começo do vídeo, mesmo que o som comece depois. */
+export async function decodificar(arquivo: string, canais: 1 | 2, sr = 48000, daImagem = false): Promise<Float32Array[]> {
+  const b = await rodar(['-v', 'error', '-i', arquivo, '-map', '0:a:0', ...(daImagem ? ['-af', `aresample=${sr}:async=1:first_pts=0`] : []), '-ac', String(canais), '-ar', String(sr), '-f', 'f32le', 'pipe:1']).fim;
   return separar(b, canais);
 }
 export async function reamostrarBruto(x: Float32Array, de: number, para = 48000): Promise<Float32Array> {

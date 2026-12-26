@@ -127,7 +127,7 @@ const gaveta: AcaoDef = {
 const claro: AcaoDef = {
   id: 'claro', nome: 'Detalhe em fundo claro', minimo: 3,
   marcas: (l, d) => ({ mostra: L(l, 0)[0], marca: Math.min(d - 0.8, L(l, 0)[0] + 0.55), fim: d }), sons: (_p, m) => [{ som: SOM_DO[m][0], marca: 'mostra', em: 0.1, volume: 0.6 }, { som: 'pop', marca: 'marca', volume: 0.55 }],
-  direcao: (f) => ({ plano: 'Objeto sozinho e centralizado em fundo claro, com sombra suave.', movimentos: [`${f.frase}.`, 'Um único elemento gráfico destaca essa parte.'], objetoNoInicio: `${f.o} parado, antes do movimento.`, objetoNoFim: `${f.o} depois do movimento.`, posicaoFinal: 'Objeto parado, com o destaque visível.', luz: 'luz difusa de estúdio vinda do alto', cenario: 'fundo liso creme' }),
+  direcao: (f) => ({ plano: 'Objeto sozinho e centralizado em fundo claro, com sombra suave.', movimentos: [`${f.movimento}.`, 'Um único elemento gráfico destaca essa parte.'], objetoNoInicio: `${f.o} parado, antes do movimento.`, objetoNoFim: `${f.o} depois do movimento.`, posicaoFinal: 'Objeto parado, com o destaque visível.', luz: 'luz difusa de estúdio vinda do alto', cenario: 'fundo liso creme' }),
   desenhar(q) {
     const P = abrir(q), { ctx, tr, t } = q, mo = P.m('mostra', 0.3), mc = P.m('marca', 1), prm = par<{ medida?: string }>(q), m = P.mec;
     const g = ctx.createRadialGradient(540, 860, 100, 540, 960, 1150); g.addColorStop(0, '#fffdf8'); g.addColorStop(0.6, '#f7efe1'); g.addColorStop(1, '#e6d7c0'); ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 1920); ctx.fillStyle = alfa('#ffffff', 0.8); elipse(ctx, 540, 1000, 420, 420); ctx.fill();

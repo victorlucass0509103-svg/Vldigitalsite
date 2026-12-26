@@ -83,7 +83,7 @@ function fazerCena(b: Esboco, fb: Fabrica, i: number): Cena {
   });
   const natural = t + (b.fim ?? 0.75), duracao = noQuadro(Math.max(def.minimo, natural)), L: Tempos = falas.map((f) => [f.inicio, f.inicio + f.duracao]), mec = (fn ?? fb.c.f1).mecanismo;
   const x = flexionar(p), nome = (id: unknown) => fb.elenco.find((e) => e.id === id)?.nome ?? 'a pessoa', o = `${x.f.o} ${x.curto}`, im = NOME_IMPROVISO[fb.c.imp];
-  const info: Falando = { esq: nome(params.esq), dir: nome(params.dir), o, um: `${x.f.um} ${x.curto}`, no: `${x.f.no} ${x.curto}`, funcao: x.frase((fn ?? fb.c.f1).texto).replace(/\.$/, '').replace(/^(Ele|Ela|Eles|Elas) /, ''), frase: x.fraseO((fn ?? fb.c.f1).texto).replace(/\.$/, ''), improviso: `${flexao(im.g).o} ${im.nome}`, grande: p.porte === 'chao', params };
+  const info: Falando = { esq: nome(params.esq), dir: nome(params.dir), o, um: `${x.f.um} ${x.curto}`, no: `${x.f.no} ${x.curto}`, funcao: x.frase((fn ?? fb.c.f1).texto).replace(/\.$/, '').replace(/^(Ele|Ela|Eles|Elas) /, ''), frase: x.fraseO((fn ?? fb.c.f1).texto).replace(/\.$/, ''), movimento: DA.test((fn ?? fb.c.f1).texto) ? `${maiuscula(o)} se move e mostra que ${minuscula((fn ?? fb.c.f1).texto)}` : x.fraseO((fn ?? fb.c.f1).texto).replace(/\.$/, ''), improviso: `${flexao(im.g).o} ${im.nome}`, grande: p.porte === 'chao', params };
   const suj: Sujeito[] = [...fb.elenco.map((e) => ({ nome: e.nome, genero: modelo(e.modelo).genero, gente: true })), { nome: o, genero: p.genero, plural: p.plural, gente: false }], cc = (s: string) => concordar(s, suj), ou = (s?: string) => (s === undefined ? s : cc(s));
   const bruta = def.direcao(info), dir = { ...bruta, movimentos: bruta.movimentos.map((m) => maiuscula(cc(m))), olhar: ou(bruta.olhar), maos: ou(bruta.maos), objetoNoInicio: ou(bruta.objetoNoInicio), objetoNoFim: ou(bruta.objetoNoFim), posicaoFinal: cc(bruta.posicaoFinal) }, dem = fn?.demonstracao;
   const efeitos: Efeito[] = def.sons(params, mec).map((s) => ({ id: novoId('e'), som: s.som, marca: s.marca, em: s.em ?? 0, volume: s.volume ?? 0.7 }));
@@ -134,6 +134,12 @@ function montarB(a: ArcoB, fb: Fabrica, modo: ModoVoz, fs: Funcao[]): Cena[] {
   ];
   return r.map((b, i) => fazerCena(b, fb, i));
 }
+/** As tomadas têm tempo fixo: se as falas passam do limite, encurtam as pausas, nunca as falas. */
+function apertar(falas: Fala[], limite: number): Fala[] {
+  const u = falas[falas.length - 1], falta = u ? u.inicio + u.duracao - limite : 0; if (falta <= 0) return falas;
+  const vaos = falas.map((f, k) => f.inicio - (k ? falas[k - 1].inicio + falas[k - 1].duracao : 0)), folgas = vaos.map((v, k) => Math.max(0, v - (k ? 0.3 : 0.4))), total = folgas.reduce((a, b) => a + b, 0), r = total ? Math.min(1, falta / total) : 0; let t = 0;
+  return falas.map((f, k) => { t += vaos[k] - folgas[k] * r; const n = { ...f, inicio: t }; t += f.duracao; return n; });
+}
 function montarC(a: ArcoC, fb: Fabrica): Cena[] {
   const g = GESTOS[a.gesto], params = { gesto: a.gesto }, tom: [Esboco, number, string][] = [
     [{ papel: 'gancho', titulo: `Tomada 1: ${g.nome}`, acao: 'c-acao', cen: a.cenario, linhas: a.t1.map((t) => `D|${t}`), params, alvo: 6, ini: 3.3, fim: 0.2 }, 6, 'grave a tomada 1 ou importe o arquivo'],
@@ -141,7 +147,7 @@ function montarC(a: ArcoC, fb: Fabrica): Cena[] {
     [{ papel: 'desfecho', titulo: 'Tomada 3: aproxima e fecha', acao: 'c-fecha', cen: a.cenario, linhas: ['D|{F2}', `D|*${a.fecho}`], params: { ...params, funcaoId: fb.c.f2.id }, alvo: 6, ini: 0.9, gaps: 1, fim: 0.3 }, 6, 'grave a tomada 3 ou importe o arquivo'],
   ];
   return tom.map(([b, dur, motivo], i) => {
-    const c = fazerCena(b, fb, i), linhas = c.falas.length, ult = c.falas[linhas - 1], sobra = Math.max(0, dur - 0.35 - (ult.inicio + ult.duracao));
+    const c0 = fazerCena(b, fb, i), c = { ...c0, falas: apertar(c0.falas, dur - 0.3) }, linhas = c.falas.length, ult = c.falas[linhas - 1], sobra = Math.max(0, dur - 0.35 - (ult.inicio + ult.duracao));
     // a última fala da tomada 3 fica perto do fim, junto do gesto que retoma o começo
     const falas = c.falas.map((f, k) => ({ ...f, inicio: i === 2 && k === linhas - 1 ? f.inicio + sobra : i === 1 && k === linhas - 1 ? f.inicio + Math.min(sobra, 1.1) : f.inicio })), L: Tempos = falas.map((f) => [f.inicio, f.inicio + f.duracao]);
     return { ...c, falas, duracao: dur, marcas: DEFINICOES[c.visual.tipo === 'clipe' ? 'c-acao' : (c.visual as { acao: string }).acao].marcas(L, dur, b.params ?? {}), efeitos: [], visual: { tipo: 'aguardando' as const, acao: b.acao, cenario: b.cen, params: { esq: 'p1', dir: 'p1', ...(b.params ?? {}) }, motivo }, simulacao: false, direcao: { ...c.direcao, luz: `Luz natural de frente ou de lado; se houver janela, fique de frente para ela. No guia: ${c.direcao.luz}.` } };

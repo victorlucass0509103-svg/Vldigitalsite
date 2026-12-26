@@ -103,7 +103,7 @@ const testa: AcaoDef = {
   marcas: (l, d) => { const fim0 = L(l, 0)[1], age = l.length > 2 ? Math.max(l[1][0] - 0.05, fim0 + 0.15) : fim0 + 0.25, ult = l[l.length - 1]; const pronto = Math.min(age + 1.25, (l.length > 1 ? Math.max(ult[0] - 0.2, age + 0.7) : d - 0.8)); return { duvida: Math.max(0, L(l, 0)[0] - 0.1), age, pronto, reage: l.length > 1 ? Math.max(ult[0] - 0.12, pronto) : pronto + 0.15 }; },
   sons: (_p, m) => [{ som: SOM_DO[m][0], marca: 'age', em: 0.04, volume: 0.7 }, { som: SOM_DO[m][1], marca: 'pronto', em: -0.03, volume: 0.75 }],
   direcao: (f) => ({
-    plano: 'Plano médio das duas pessoas, aproximação no mecanismo durante o teste e volta para a reação.', movimentos: [`${f.esq} cruza os braços e olha para ${f.o} com desconfiança.`, `A mão chega ao ponto de contato.`, `${f.frase}. A mão acompanha a peça até o fim do movimento.`, `${f.esq} descruza os braços e se inclina para ver.`],
+    plano: 'Plano médio das duas pessoas, aproximação no mecanismo durante o teste e volta para a reação.', movimentos: [`${f.esq} cruza os braços e olha para ${f.o} com desconfiança.`, `A mão chega ao ponto de contato.`, `${f.movimento}. A mão acompanha a peça até o fim do movimento.`, `${f.esq} descruza os braços e se inclina para ver.`],
     olhar: 'O olhar vai para a peça antes da mão e volta para a outra pessoa na reação.', maos: 'Os dedos ficam em contato com a parte que se move.', objetoNoInicio: `${f.o} parado, antes do movimento.`, objetoNoFim: `${f.o} parado, depois do movimento.`, posicaoFinal: `${f.esq} surpreso, com o corpo inclinado para ${f.o}.`,
   }),
   desenhar(q) {

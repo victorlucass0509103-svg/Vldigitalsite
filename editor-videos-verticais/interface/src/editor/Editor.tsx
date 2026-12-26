@@ -59,11 +59,12 @@ export function Editor() {
   useEffect(() => { const sincronizar = () => { const a = versaoDe(loja.estado); if (tocador.tocando || !a) return; const c = cenaEm(montagem(a), tocador.tempo); if (c && c.cena.id !== loja.estado.cenaId) loja.mudar({ cenaId: c.cena.id, ...(loja.estado.falaId && !c.cena.falas.some((f) => f.id === loja.estado.falaId) ? { falaId: null } : {}) }); }; const s = tocador.ouvir(sincronizar), u = tocador.ouvirEstado(sincronizar); return () => { s(); u(); }; }, []);
   const { sobre, eventos } = useSoltar((fs) => void enviarVarios(fs).then((ms) => { const id = loja.estado.cenaId; if (!ms.length || distribuirClipes(ms, id)) return; if (id && ms[0].tipo === 'imagem') usarNaCena(id, ms[0]); }));
   if (!v) return null; const aba = !estreita && painel === 'pedir' ? 'cena' : painel;
-  return <main className={cx('editor', gaveta && 'com-gaveta', sobre && 'sobre')} {...eventos}>
+  return <main aria-labelledby="titulo-editor" className={cx('editor', gaveta && 'com-gaveta', sobre && 'sobre')} {...eventos}>
+    <h1 id="titulo-editor" className="so-leitor">{`Editor: ${v.nome}`}</h1>
     <Topo pr={pr} v={v} />
     <section className="palco" aria-label="Prévia"><div className="palco-tela"><div className="palco-quadro"><Previa projeto={pr} versao={v} guias={guias} /><AlcaLegenda v={v} />{!tocando && <button type="button" className="palco-tocar" aria-label="Reproduzir a prévia" onClick={() => tocador.alternar()} tabIndex={-1} />}</div></div><Transporte total={total} /></section>
     <section className="ferramentas" aria-label="Ferramentas"><nav className="abas" aria-label="Ferramentas do editor">{ABAS.map((a) => <button key={a.id} type="button" className={`aba-${a.id}`} aria-current={aba === a.id ? 'true' : undefined} aria-expanded={aba === a.id && gaveta} onClick={() => loja.mudar({ painel: a.id, gaveta: !(aba === a.id && gaveta) || !estreita })}><Icone nome={a.icone} /><span>{a.nome}</span></button>)}</nav>
-      <div className="painel" key={`${v.id}-${aba}`}>{aba === 'cena' && <PainelCena pr={pr} v={v} />}{aba === 'falas' && <PainelFalas pr={pr} v={v} />}{aba === 'legendas' && <PainelLegendas v={v} />}{aba === 'som' && <PainelSom pr={pr} v={v} />}{aba === 'pedir' && <BarraPedir painel />}</div></section>
+      <div className="painel" key={`${v.id}-${aba}`}><h2 className="so-leitor">{ABAS.find((a) => a.id === aba)?.nome}</h2>{aba === 'cena' && <PainelCena pr={pr} v={v} />}{aba === 'falas' && <PainelFalas pr={pr} v={v} />}{aba === 'legendas' && <PainelLegendas v={v} />}{aba === 'som' && <PainelSom pr={pr} v={v} />}{aba === 'pedir' && <BarraPedir painel />}</div></section>
     {estreita ? !(gaveta && aba === 'pedir') && <div className="resposta-solta"><RespostaPedido /></div> : <div className="editor-pedir"><BarraPedir /></div>}
     <LinhaDoTempo key={v.id} pr={pr} v={v} />
     {sobre && <div className="solte" aria-hidden="true"><Icone nome="importar" tam={34} />Solte os arquivos para colocar na montagem</div>}

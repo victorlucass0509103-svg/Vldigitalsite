@@ -3,9 +3,9 @@ import * as Ed from '../../../motor/edicao.ts';
 import { DEFINICOES } from '../../../motor/acoes/registro.ts';
 import { CENARIOS } from '../../../motor/desenho/cenarios/index.ts';
 import { instrucoesDaCena } from '../../../motor/instrucoes.ts';
-import type { Cena, Enquadramento, Midia, Projeto, Versao, Visual } from '../../../motor/tipos.ts';
+import type { Cena, Direcao, Enquadramento, Midia, Projeto, Versao, Visual } from '../../../motor/tipos.ts';
 import { Icone } from '../componentes/icones.tsx';
-import { Botao, Campo, Deslizante, Entrada, Etiqueta, Interruptor, Segmentos, Selecao, copiarTexto, seg } from '../componentes/ui.tsx';
+import { Area, Botao, Campo, Deslizante, Entrada, Etiqueta, Interruptor, Segmentos, Selecao, copiarTexto, seg } from '../componentes/ui.tsx';
 import { executar, mostrarCena, usarNaCena } from '../nucleo/acoes.ts';
 import { abrirJanela, avisar, naVersao, usar } from '../nucleo/estado.ts';
 import { emOrdem, enviarVarios, escolherArquivos } from '../nucleo/envios.ts';
@@ -41,15 +41,25 @@ function Imagem({ pr, v, c, i }: { pr: Projeto; v: Versao; c: Cena; i: number })
 }
 const posicao = (a: string, b: string) => (x: number) => (Math.abs(x) < 0.03 ? 'no centro' : `${Math.round(Math.abs(x) * 100)}% ${x < 0 ? a : b}`);
 
+const CAMPOS: [keyof Direcao, string, string][] = [['plano', 'Enquadramento', 'Plano médio, câmera na altura dos olhos.'], ['movimentos', 'Movimentos, um por linha', 'A mão chega ao objeto.'], ['posicaoFinal', 'Último quadro', 'Objeto parado, de frente.'], ['olhar', 'Olhar', 'Para o objeto e depois para a lente.'], ['maos', 'Mãos', 'Dedos por baixo, sem cobrir o rótulo.'], ['objetoNoInicio', 'Objeto no primeiro quadro', 'Fora de quadro.'], ['objetoNoFim', 'Objeto no último quadro', 'Sobre a mesa, visível.'], ['luz', 'Luz', 'Luz natural de lado.'], ['cenario', 'Cenário', 'Cozinha de casa.'], ['audio', 'Áudio', 'Voz próxima, sem música.']];
+/** A direção é um modelo: dá para reescrever, e as instruções copiadas acompanham. */
+function Direcionar({ v, c }: { v: Versao; c: Cena }) {
+  const [editando, setEditando] = useState(false), d = c.direcao, mudar = (k: keyof Direcao, t: string) => naVersao('direção da cena', (x) => Ed.mudarCena(x, c.id, (y) => ({ ...y, direcao: { ...y.direcao, [k]: k === 'movimentos' ? t.split('\n') : t } })), { junta: `dir-${c.id}-${k}` });
+  const limpar = () => { setEditando(false); if (d.movimentos.some((m) => !m.trim())) mudar('movimentos', d.movimentos.map((m) => m.trim()).filter(Boolean).join('\n')); };
+  return <section aria-label="Direção da cena" className="direcao"><div className="campo-topo"><h3>Direção</h3>{!c.travada && <button type="button" className="elo" aria-expanded={editando} onClick={() => (editando ? limpar() : setEditando(true))}>{editando ? 'Concluir' : 'Editar'}</button>}</div>
+    {editando ? <><p className="dica">Vale para a gravação e para “Copiar instruções da cena”. O desenho animado não muda.</p>{CAMPOS.map(([k, nome, ex]) => <Campo key={k} rotulo={nome}>{(id) => <Area id={id} rows={k === 'movimentos' ? 3 : 1} placeholder={ex} value={k === 'movimentos' ? d.movimentos.join('\n') : (d[k] as string | undefined) ?? ''} onChange={(e) => mudar(k, e.target.value)} />}</Campo>)}</>
+      : <><p>{d.plano}</p><ol>{d.movimentos.map((x, k) => <li key={k}>{x}</li>)}</ol>{d.posicaoFinal && <p><b>Último quadro:</b> {d.posicaoFinal}</p>}</>}</section>;
+}
+
 export function PainelCena({ pr, v }: { pr: Projeto; v: Versao }) {
   const id = usar((e) => e.cenaId), i = Math.max(0, v.cenas.findIndex((c) => c.id === id)), c = v.cenas[i], m = c && 'midiaId' in c.visual ? pr.midias.find((x) => x.id === (c.visual as { midiaId: string }).midiaId) : undefined; if (!c) return <p className="dica">Esta versão está sem cenas.</p>;
-  const min = Ed.duracaoMinima(c), max = c.visual.tipo === 'clipe' ? Math.max(min + 0.1, (m?.duracao ?? 20) - c.visual.de) : Math.max(16, Math.ceil(c.duracao)), d = c.direcao;
+  const min = Ed.duracaoMinima(c), max = c.visual.tipo === 'clipe' ? Math.max(min + 0.1, (m?.duracao ?? 20) - c.visual.de) : Math.max(16, Math.ceil(c.duracao));
   return <div className="painel-colunas" key={c.id}>
     <section aria-label="Imagem da cena"><div className="junto"><span className="numero">{i + 1}</span><Entrada aria-label="Nome da cena" value={c.titulo} disabled={c.travada} onChange={(e) => naVersao('nome da cena', (x) => Ed.mudarCena(x, c.id, { titulo: e.target.value }), { junta: `titulo-${c.id}` })} /></div>{c.travada && <p className="travada-aviso"><Icone nome="travado" tam={16} />Cena travada. <button type="button" className="elo" onClick={() => fazer({ tipo: 'travar', cenaId: c.id, sim: false })}>Destravar para editar</button></p>}<Imagem pr={pr} v={v} c={c} i={i} /></section>
     <section aria-label="Tempo da cena" className="grade-campos"><Deslizante rotulo="Duração da cena" valor={c.duracao} de={Math.max(0.5, Math.floor(min * 10) / 10)} ate={max} passo={1 / 30} mostrar={(x) => seg(x)} desligado={c.travada} mudar={(s) => naVersao('duração da cena', (x) => Ed.definirDuracao(x, c.id, s, m?.duracao), { junta: `dur-${c.id}`, calado: true })} /><p className="dica">{c.falas.length ? 'As falas têm tempo próprio. Só as pausas esticam ou encolhem.' : 'Cena sem fala: a ação acompanha a duração.'}</p>
       <div className="junto junto-quebra"><Botao tam="p" disabled={c.travada} onClick={() => fazer({ tipo: 'aparar', cenaId: c.id, lado: 'inicio', segundos: 0.5 })}>Cortar 0,5 s do começo</Botao><Botao tam="p" disabled={c.travada} onClick={() => fazer({ tipo: 'aparar', cenaId: c.id, lado: 'fim', segundos: 0.5 })}>Cortar 0,5 s do fim</Botao></div>
       {c.simulacao && <Interruptor rotulo="Mostrar “Simulação ilustrada”" dica="Avisa que o movimento do objeto é um desenho." ligado={v.mostrarAvisoSimulacao} mudar={(s) => naVersao('aviso de simulação', (x) => ({ versao: { ...x, mostrarAvisoSimulacao: s } }))} />}</section>
-    <section aria-label="Direção da cena" className="direcao"><h3>Direção</h3><p>{d.plano}</p><ol>{d.movimentos.map((x, k) => <li key={k}>{x}</li>)}</ol>{d.posicaoFinal && <p><b>Último quadro:</b> {d.posicaoFinal}</p>}</section>
+    <Direcionar v={v} c={c} />
   </div>;
 }
 void executar; void mostrarCena;

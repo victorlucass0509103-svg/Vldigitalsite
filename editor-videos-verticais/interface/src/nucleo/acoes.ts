@@ -12,7 +12,7 @@ const atual = () => versaoDe(loja.estado);
 const inicioDa = (v: Versao, cenaId: string) => montagem(v).cenas.find((c) => c.cena.id === cenaId)?.inicio ?? 0;
 /** Leva a prévia até a cena, se ela não estiver nela. */
 export function mostrarCena(cenaId: string, sempre = false) { const v = atual(); if (!v) return; const m = montagem(v), c = m.cenas.find((x) => x.cena.id === cenaId); if (!c) return; loja.mudar({ cenaId }); if (sempre || tocador.tempo < c.inicio - 1e-3 || tocador.tempo >= c.fim - 1e-3) tocador.irPara(c.inicio + 1e-3); }
-export function mostrarFala(falaId: string) { const v = atual(), a = v && Ed.acharFala(v, falaId); if (!a) return; loja.mudar({ falaId, cenaId: a.cena.id }); if (!tocador.tocando) tocador.irPara(inicioDa(v!, a.cena.id) + a.fala.inicio + 0.02); }
+export function mostrarFala(falaId: string) { const v = atual(), a = v && Ed.acharFala(v, falaId); if (!a) return; loja.mudar({ falaId, cenaId: a.cena.id }); if (!tocador.tocando) tocador.irPara(inicioDa(v!, a.cena.id) + a.fala.inicio + Math.min(0.22, a.fala.duracao / 2)); }
 export function ouvirFala(falaId: string) { const v = atual(), a = v && Ed.acharFala(v, falaId); if (!a) return; loja.mudar({ falaId, cenaId: a.cena.id }); const i = inicioDa(v!, a.cena.id) + a.fala.inicio; if (tocador.tocando) tocador.pausar(); void tocador.tocar(Math.max(0, i - 0.15), Math.min(montagem(v!).duracao, i + a.fala.duracao + 0.25)); }
 export const cenaAtual = () => { const v = atual(); return v ? cenaEm(montagem(v), tocador.tempo) : undefined; };
 
