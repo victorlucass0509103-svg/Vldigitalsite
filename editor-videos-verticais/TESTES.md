@@ -1,6 +1,6 @@
 # O que foi testado
 
-Ambiente: Linux com Chromium e, para os programas do Windows, Wine 9. **Nenhum teste rodou em um computador com Windows de verdade.**
+Ambiente: Linux com Chromium, WebKit (o motor do Safari) e, para os programas do Windows, Wine 9. **Nenhum teste rodou em um computador com Windows nem em um iPhone de verdade.**
 
 ## Testado
 
@@ -21,10 +21,17 @@ Também foram testados:
 - fila com progresso contado em quadros, cancelamento, erro isolado e nova tentativa;
 - programa fechado no meio da edição, duas janelas no mesmo projeto, cópia de segurança, ZIP reaberto;
 - celular (390 × 844): prévia acima, abas inferiores, nada vazando; acesso pela rede com código;
-- vídeo de celular com rotação e com áudio que começa depois da imagem;
+- vídeo de celular com rotação, com áudio que começa depois da imagem e em HDR (as cores voltam com erro médio de 2 em 255);
+- gravações enviadas na primeira tela: entram nas tomadas em ordem, mesmo criando a versão antes de o envio terminar;
 - acessibilidade automática (WCAG A e AA) sem apontamentos nas telas e janelas principais.
 
-São 280 testes de lógica, servidor e pacote (`npm test`) e 11 cenários no navegador (`npm run navegador`).
+São 287 testes de lógica, servidor e pacote (`npm test`) e 13 cenários no navegador (`npm run navegador`).
+
+### Safari
+
+No WebKitGTK 2.52, em uma janela de 390 × 844 e pelo endereço de rede com código: pedido, ficha, versões, as cinco abas, as janelas, três clipes, prévia com som, aparar arrastando, exportar, assistir e voltar depois de o código mudar. Sem erro na página.
+
+O que só existe no iPhone foi conferido lendo o código do WebKit e simulando a regra: zoom em campo com letra pequena, chave de silencioso, fala liberada pelo toque e foto HEIC.
 
 ### Programas do Windows, no Wine
 
@@ -37,6 +44,14 @@ INICIAR.bat, preparação da pasta, servidor, importação de clipe, voz leve e 
 3. As **vozes naturais**: no Wine, o modelo compacto parou por causa do processador deste servidor (instruções AMX). A mesma biblioteca gerou fala com o modelo completo, e o compacto funciona no Linux.
 4. Microfone e câmera reais, no Edge e no Chrome.
 5. O botão **Mostrar na pasta** e o aviso do firewall ao usar **INICIAR COM CELULAR.bat**.
+
+## Pendente em um iPhone de verdade
+
+1. Abrir pelo Wi-Fi da casa, com o firewall do Windows liberado.
+2. Som com a chave de silencioso ligada e voz do sistema na prévia.
+3. Fotos e vídeos escolhidos na galeria, inclusive 4K em HDR.
+4. **Baixar MP4** e salvar no aplicativo Fotos.
+5. Fluidez da prévia. Aqui, sem placa de vídeo, o WebKit desenhou de 17 a 19 quadros por segundo.
 
 ## Depende da sua mídia
 

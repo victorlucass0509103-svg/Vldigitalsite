@@ -3,7 +3,7 @@ import { type EventoAudio, type PlanoAudio, planoDeAudio } from '../../../motor/
 import { mapaMidias } from '../../../motor/quadro-midias.ts';
 import { falasNoTempo, montagem } from '../../../motor/tempo.ts';
 import { QPS, type Projeto, type Versao } from '../../../motor/tipos.ts';
-import { carregarSom, contexto, enderecoDaFonte, pararSolto, saida } from './som.ts';
+import { carregarSom, contexto, enderecoDaFonte, liberarFala, pararSolto, saida } from './som.ts';
 
 type Ouvinte = (t: number) => void;
 class Tocador {
@@ -31,7 +31,7 @@ class Tocador {
   private preparar() { if (typeof AudioContext === 'undefined') return; for (const [, u] of this.urls()) if (u) void carregarSom(u); }
 
   async tocar(de = this.tempo >= this.duracao - 0.04 ? 0 : this.tempo, ate = this.duracao) {
-    if (!this.pr || !this.duracao) return; const vez = ++this.vez; pararSolto(); this.calar(); const seguia = this.tocando;
+    if (!this.pr || !this.duracao) return; const vez = ++this.vez; pararSolto(); this.calar(); if (this.vozDoSistema) liberarFala(); const seguia = this.tocando;
     this.tocando = true; if (!seguia) { this.tempo = de; this.carregando = true; this.mudou(); this.dizer(); }
     const c = contexto(); await Promise.race([c.resume(), new Promise((r) => setTimeout(r, 400))]);
     const prontos = await Promise.all(this.urls().filter(([e, u]) => u && e.em < ate && e.em + e.duracao > de).map(async ([e, u]) => [e, await carregarSom(u!)] as const));

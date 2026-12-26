@@ -154,6 +154,17 @@ export function distribuirContinuo(v: Versao, m: Midia, cenaIds: string[]): Resu
   return { versao: r, cenaId: alvo[0].id, aviso: k === 1 ? undefined : `O vídeo tem ${virg(total)} s; dividi na mesma proporção das tomadas.` };
 }
 
+/** Um vídeo só, com tempo para cobrir as tomadas que esperam, foi gravado de uma vez. */
+export const ehContinuo = (m: Midia, tomadas: Cena[]): boolean => tomadas.length > 1 && (m.duracao ?? 0) > tomadas.reduce((a, c) => a + c.duracao, 0) * 0.6 && (m.duracao ?? 0) > tomadas[0].duracao * 1.5;
+/** Gravações enviadas antes da montagem ocupam as tomadas que esperam, na ordem dos nomes. Sozinha, a longa é dividida entre elas e a curta vai para a demonstração. */
+export function preencherTomadas(v: Versao, gravacoes: Midia[]): { versao: Versao; usados: number } {
+  const livres = v.cenas.filter((c) => c.visual.tipo === 'aguardando' && !c.travada), ms = gravacoes.filter((m) => m.tipo === 'video' && m.estado === 'pronta').sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR', { numeric: true, sensitivity: 'base' }));
+  if (!livres.length || !ms.length) return { versao: v, usados: 0 };
+  if (ms.length === 1 && ehContinuo(ms[0], livres)) return { versao: distribuirContinuo(v, ms[0], livres.map((c) => c.id)).versao, usados: 1 };
+  const alvos = ms.length === 1 ? [livres.find((c) => c.papel === 'demonstração') ?? livres[0]] : livres, n = Math.min(ms.length, alvos.length); let r = v;
+  for (let i = 0; i < n; i++) r = usarClipe(r, alvos[i].id, ms[i], { trechosFala: ms[i].trechosFala }).versao; return { versao: r, usados: n };
+}
+
 // ---------- tempo ----------
 interface No { de: number; ate: number; rigido: boolean; min: number }
 /** Falas são rígidas; só as pausas esticam ou encolhem. A pausa antes da piada fica inteira. */

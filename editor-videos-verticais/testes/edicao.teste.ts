@@ -128,6 +128,16 @@ describe('clipes com voz própria', () => {
     expect(r.cenas[1].falas[0]).toMatchObject({ origem: 'clipe', inicio: 2, duracao: 2 }); expect(r.cenas[2].falas[0].inicio).toBeCloseTo(1.5); expect(montagem(r).duracao).toBeCloseTo(19);
   });
   it('vídeo contínuo mais curto é dividido na mesma proporção', () => { const v = base(), r = distribuirContinuo(v, clipe(9.5), v.cenas.map((c) => c.id)); expect(montagem(r.versao).duracao).toBeCloseTo(9.5, 1); expect(r.aviso).toContain('proporção'); });
+  it('gravações enviadas antes da montagem ocupam as tomadas em ordem, e a cena travada fica de fora', () => {
+    const v = base(), m = (id: string, nome: string, duracao: number) => ({ ...clipe(duracao), id, nome }), tres = [m('c', 'IMG_0110.MOV', 6), m('a', 'IMG_0098.MOV', 6), m('b', 'IMG_0099.MOV', 7)], r = E.preencherTomadas(v, tres);
+    expect(r.usados).toBe(3); expect(r.versao.cenas.map((c) => c.visual.tipo === 'clipe' && c.visual.midiaId)).toEqual(['a', 'b', 'c']); expect(montagem(r.versao).duracao).toBeCloseTo(19);
+    const t = E.preencherTomadas({ ...v, cenas: v.cenas.map((c, i) => ({ ...c, travada: i === 0 })) }, tres); expect(t.usados).toBe(2); expect(t.versao.cenas[0]).toEqual({ ...v.cenas[0], travada: true });
+  });
+  it('uma gravação só: a longa é dividida entre as tomadas e a curta vai para a demonstração', () => {
+    const v = { ...base(), cenas: base().cenas.map((c, i): Cena => ({ ...c, papel: (['gancho', 'demonstração', 'desfecho'] as const)[i] })) }; expect(E.preencherTomadas(v, [clipe(19)]).versao.cenas.map((c) => c.visual.tipo === 'clipe' && c.visual.de)).toEqual([0, 6, 13]);
+    expect(E.preencherTomadas(v, [clipe(5)]).versao.cenas.map((c) => c.visual.tipo)).toEqual(['aguardando', 'clipe', 'aguardando']);
+  });
+  it('sem gravação pronta, nada muda', () => { const v = base(); expect(E.preencherTomadas(v, [])).toEqual({ versao: v, usados: 0 }); expect(E.preencherTomadas(v, [{ ...clipe(6), estado: 'processando' }, { ...clipe(6), tipo: 'imagem' }]).usados).toBe(0); });
   it('regravar uma fala do clipe cala só aquele trecho e não mexe no resto', () => {
     let v = base(); v = distribuirContinuo(v, clipe(19, { trechosFala: [[1, 3], [8, 10], [14.5, 16]] }), v.cenas.map((c) => c.id)).versao;
     const c0 = { ...v.cenas[0], falas: [v.cenas[0].falas[0], { ...v.cenas[0].falas[0], id: 'f2', inicio: 4, duracao: 1 }] }; v = { ...v, cenas: [c0, ...v.cenas.slice(1)] };

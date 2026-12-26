@@ -4,8 +4,8 @@ import { Icone } from '../componentes/icones.tsx';
 import { abrirJanela, abrirVazio, anotar, gravar, irPara, resolverConflito, usar, versaoDe, type TelaId } from '../nucleo/estado.ts';
 import { usarFila, vivo } from '../nucleo/fila.ts';
 
-const TEXTO = { novo: '', salvo: 'Salvo', pendente: 'Salvando…', salvando: 'Salvando…', offline: 'Sem conexão com o programa', conflito: 'Alterado em outra janela' } as const;
-export function Situacao() { const g = usar((e) => e.gravacao); return TEXTO[g] ? <span className={cx('situacao', `situacao-${g}`)} role="status" title={g === 'offline' ? 'As mudanças estão guardadas neste navegador e serão gravadas quando o programa voltar.' : undefined}><Icone nome={g === 'salvo' ? 'certo' : g === 'offline' || g === 'conflito' ? 'alerta' : 'relogio'} tam={16} /><span>{TEXTO[g]}</span></span> : null; }
+const TEXTO = { novo: '', salvo: 'Salvo', pendente: 'Salvando…', salvando: 'Salvando…', offline: 'Sem conexão com o programa', codigo: 'Falta o novo código', conflito: 'Alterado em outra janela' } as const;
+export function Situacao() { const g = usar((e) => e.gravacao); return TEXTO[g] ? <span className={cx('situacao', `situacao-${g}`)} role="status" title={g === 'offline' ? 'As mudanças estão guardadas neste navegador e serão gravadas quando o programa voltar.' : undefined}><Icone nome={g === 'salvo' ? 'certo' : g === 'offline' || g === 'codigo' || g === 'conflito' ? 'alerta' : 'relogio'} tam={16} /><span>{TEXTO[g]}</span></span> : null; }
 export function BotaoFila() { const n = usarFila((e) => e.itens.filter(vivo).length), ha = usarFila((e) => e.itens.length > 0); return <button type="button" className="barra-botao" onClick={() => abrirJanela({ tipo: 'fila' })} aria-label={n ? `Vídeos: ${n} em andamento` : 'Vídeos'}><Icone nome="lista" /><span>Vídeos</span>{n > 0 ? <b className="conta">{n}</b> : ha ? null : null}</button>; }
 
 export function Cabecalho() {
@@ -28,5 +28,6 @@ export function Cabecalho() {
 export function FaixaConflito() {
   const g = usar((e) => e.gravacao); if (g === 'conflito') return <div className="faixa" role="alert"><p><b>Este projeto foi alterado em outra janela.</b> Escolha qual versão continua. A outra fica guardada nas cópias de segurança.</p><Botao tam="p" onClick={() => void resolverConflito('outra')}>Usar a da outra janela</Botao><Botao tam="p" tom="cheio" onClick={() => void resolverConflito('minha')}>Manter a desta janela</Botao></div>;
   if (g === 'offline') return <div className="faixa" role="alert"><p><b>O programa do editor está fechado.</b> Suas mudanças estão guardadas neste navegador. Abra o INICIAR.bat de novo para gravar e exportar.</p><Botao tam="p" onClick={() => void gravar()}>Tentar agora</Botao></div>;
+  if (g === 'codigo') return <div className="faixa" role="alert"><p><b>O editor foi aberto de novo no computador.</b> Digite o novo código para continuar. Suas mudanças estão guardadas neste navegador.</p><Botao tam="p" tom="cheio" onClick={() => location.reload()}>Digitar o código</Botao></div>;
   return null;
 }

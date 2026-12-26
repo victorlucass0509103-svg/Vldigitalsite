@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import { PECAS, pecaInfo } from '../../../motor/roteiro/categorias.ts';
 import { PRECISA_MOVER, adicionarFuncao, criarProduto, interpretarPedido, mecanismoDe, juntarMidias, sugerirDemonstracao } from '../../../motor/roteiro/ficha.ts';
 import { FORMATOS, MAX_VERSOES, gerarVersoes } from '../../../motor/roteiro/gerar.ts';
+import { preencherTomadas } from '../../../motor/edicao.ts';
 import { flexao } from '../../../motor/portugues.ts';
-import type { Demonstracao, Funcao, Genero, ItemTexto, ModoVoz, Porte, Preferencias, Produto, Versao } from '../../../motor/tipos.ts';
+import type { Demonstracao, Funcao, Genero, ItemTexto, ModoVoz, Porte, Preferencias, Produto, Projeto, Versao } from '../../../motor/tipos.ts';
 import { DEFINICOES } from '../../../motor/acoes/registro.ts';
 import { cenaVazia, legendasDo, novoId, projetoVazio, trilhasDo } from '../../../motor/padroes.ts';
 import { Quadro } from '../componentes/Quadro.tsx';
@@ -17,18 +18,32 @@ import { gerarVozes, haVoz, usarVozes } from '../nucleo/vozes.ts';
 import { Materiais, Miniatura } from './Materiais.tsx';
 import { EscolherFormato } from './Pedido.tsx';
 
+/** Arquivos enviados que ainda não pertencem a um produto nem aparecem em uma cena. */
+const soltas = (p: Projeto) => p.midias.filter((m) => m.estado === 'pronta' && m.origem === 'enviada' && m.tipo !== 'audio' && !p.produtos.some((d) => d.midias.includes(m.id) || d.recorteId === m.id) && !p.versoes.some((v) => v.cenas.some((c) => 'midiaId' in c.visual && c.visual.midiaId === m.id)));
+/** Pelo celular, os vídeos demoram a chegar. A montagem espera, para não nascer sem eles. */
+async function esperarEnvios() {
+  if (!loja.estado.envios.length) return; avisar('Esperando seus arquivos terminarem de chegar. A criação continua sozinha.');
+  await new Promise<void>((ok) => { const parar = loja.ouvir(() => { if (!loja.estado.envios.length) { parar(); ok(); } }); });
+}
+
 /** Cria as propostas. As cenas de cada produto usam só as mídias e as características dele. */
 export async function criarVersoes(op: { substituir?: boolean; so?: string } = {}) {
-  const p = loja.estado.projeto, f = p.preferencias, validos = p.produtos.filter((x) => x.nome.trim() && (!op.so || x.id === op.so)); if (!validos.length) { avisar('Dê um nome ao objeto antes de criar as versões.', 'alerta'); return; }
+  if (!loja.estado.projeto.produtos.some((x) => x.nome.trim())) { avisar('Dê um nome ao objeto antes de criar as versões.', 'alerta'); return; }
+  const aberto = loja.estado.projeto.id; await esperarEnvios(); if (loja.estado.projeto.id !== aberto) return;
+  const chegaram = soltas(loja.estado.projeto); if (loja.estado.projeto.produtos.length === 1 && !loja.estado.projeto.versoes.length && chegaram.length) anotar((x) => ({ ...x, produtos: x.produtos.map((d) => juntarMidias(d, chegaram)) }));
+  const p = loja.estado.projeto, f = p.preferencias, validos = p.produtos.filter((x) => x.nome.trim() && (!op.so || x.id === op.so)); if (!validos.length) return; let gravacoes = 0;
   if (p.versoes.length) await copiaDeSeguranca(op.substituir ? 'Antes de substituir as versões' : 'Antes de criar mais versões');
   const avisos = new Set<string>(), novas: Versao[] = validos.flatMap((d) => {
     const usados = op.substituir ? [] : p.versoes.filter((v) => v.produtoId === d.id && v.formato === f.formato).map((v) => v.arco), semente = 1 + (usados.length * 3 + d.nome.length) % 6;
     const g = gerarVersoes({ produto: d, formato: f.formato, quantidade: Math.min(MAX_VERSOES, f.quantidade), modoVoz: f.modoVoz, duracao: f.duracao, legendas: f.legendas, semente, midias: p.midias.filter((m) => d.midias.includes(m.id) || m.id === d.recorteId), evitar: usados, variacao: usados.length >= MAX_VERSOES ? 1 : 0 });
     g.avisos.forEach((a) => avisos.add(a)); if (usados.length && usados.length + f.quantidade > MAX_VERSOES) avisos.add(`Este formato tem ${MAX_VERSOES} histórias diferentes no modo local; algumas voltaram com outro começo ou outro fim.`);
+    // a primeira história recebe as gravações que já chegaram; as outras têm falas próprias e esperam as delas
+    if (f.formato === 'C' && !usados.length && g.versoes[0]) { const r = preencherTomadas(g.versoes[0], p.midias.filter((m) => d.midias.includes(m.id))); g.versoes[0] = r.versao; gravacoes += r.usados; }
     return g.versoes.map((v) => ({ ...v, legendas: { ...v.legendas, ativas: f.legendas } }));
   });
   const nomes = new Set((op.substituir ? [] : p.versoes).map((v) => `${v.produtoId}|${v.nome}`)); for (const v of novas) { const base = v.nome; for (let n = 2; nomes.has(`${v.produtoId}|${v.nome}`); n++) v.nome = `${base} ${n}`; nomes.add(`${v.produtoId}|${v.nome}`); }
   editar(`${novas.length} versões criadas`, (x) => ({ ...x, versoes: op.substituir ? novas : [...x.versoes, ...novas], versaoAberta: novas[0]?.id ?? x.versaoAberta })); [...avisos].slice(0, 2).forEach((a) => avisar(a, 'alerta')); irPara('versoes');
+  if (gravacoes) avisar(`${gravacoes === 1 ? 'Sua gravação entrou' : `Suas ${gravacoes} gravações entraram`} em “${novas[0].nome}”${gravacoes > 1 ? ', na ordem dos nomes' : ''}.${novas.length > validos.length ? ' As outras versões esperam gravações próprias.' : ''}`);
   if (f.vozes === 'automaticas' && haVoz() && f.formato !== 'C') void gerarVozes(novas.map((v) => v.id));
 }
 
@@ -98,7 +113,7 @@ function Ajustes() {
 }
 /** Arquivos enviados antes de a ficha separar os produtos. */
 function SemDono() {
-  const produtos = usar((e) => e.projeto.produtos), ms = usar((e) => e.projeto.midias.filter((m) => m.estado === 'pronta' && m.origem === 'enviada' && m.tipo !== 'audio' && !e.projeto.produtos.some((p) => p.midias.includes(m.id) || p.recorteId === m.id) && !e.projeto.versoes.some((v) => v.cenas.some((c) => 'midiaId' in c.visual && c.visual.midiaId === m.id))), raso), um = produtos.length === 1 ? produtos[0].id : null;
+  const produtos = usar((e) => e.projeto.produtos), ms = usar((e) => soltas(e.projeto), raso), um = produtos.length === 1 ? produtos[0].id : null;
   const dar = (id: string, l: typeof ms) => anotar((p) => ({ ...p, produtos: p.produtos.map((d) => (d.id === id ? juntarMidias(d, l) : d)) })); useEffect(() => { if (um && ms.length && !loja.estado.projeto.versoes.length) dar(um, ms); }, [um, ms]); if (!ms.length || um) return null;
   return <section className="folha sem-dono"><h3>De qual produto é cada arquivo?</h3><p className="dica">Assim um produto nunca usa a foto do outro.</p><div className="materiais-lista grande">{ms.map((m) => <Miniatura key={m.id} m={m}><Selecao aria-label={`Produto de ${m.nome}`} value="" onChange={(e) => dar(e.target.value, [m])}><option value="" disabled>Escolher</option>{produtos.map((p, i) => <option key={p.id} value={p.id}>{p.curto || p.nome || `Produto ${i + 1}`}</option>)}</Selecao></Miniatura>)}</div></section>;
 }

@@ -2,13 +2,13 @@
 import type { Midia, Preferencias, Produto, Projeto, Versao } from '../../../motor/tipos.ts';
 import type { Resultado } from '../../../motor/edicao.ts';
 import { novoId, projetoVazio } from '../../../motor/padroes.ts';
-import { ErroApi, api } from './api.ts';
+import { ErroApi, SEM_CODIGO, api } from './api.ts';
 import { esquecer, guardar, recuperar } from './guardado.ts';
 import { Loja, criarUso } from './loja.ts';
 
 export type TelaId = 'pedido' | 'ficha' | 'versoes' | 'editor';
 export type PainelId = 'cena' | 'falas' | 'legendas' | 'som' | 'pedir';
-export type Gravacao = 'novo' | 'salvo' | 'pendente' | 'salvando' | 'offline' | 'conflito';
+export type Gravacao = 'novo' | 'salvo' | 'pendente' | 'salvando' | 'offline' | 'codigo' | 'conflito';
 export type Janela =
   | { tipo: 'projetos' } | { tipo: 'vozes' } | { tipo: 'copias' } | { tipo: 'fila' } | { tipo: 'comandos' }
   | { tipo: 'exportar'; versoes: string[] } | { tipo: 'assistir'; versaoId: string }
@@ -77,7 +77,7 @@ let relogio: ReturnType<typeof setTimeout> | undefined, gravando: Promise<void> 
 const temConteudo = (p: Projeto) => !!(p.nome.trim() || p.pedido?.trim() || p.midias.length || p.versoes.length || p.produtos.length);
 function agendar() {
   const e = loja.estado; if (!e.noDisco && !temConteudo(e.projeto)) return;
-  if (e.gravacao !== 'conflito') loja.mudar({ gravacao: e.gravacao === 'offline' ? 'offline' : 'pendente' });
+  if (e.gravacao !== 'conflito') loja.mudar({ gravacao: e.gravacao === 'offline' || e.gravacao === 'codigo' ? e.gravacao : 'pendente' });
   void guardar({ id: e.projeto.id, projeto: loja.estado.projeto, revisao: e.revisao, pendente: true, em: Date.now() });
   clearTimeout(relogio); relogio = setTimeout(() => void gravar(), 450);
 }
@@ -94,6 +94,7 @@ export async function gravar(): Promise<void> {
     } catch (x) {
       if (loja.estado.projeto.id !== p.id) return; const c = (x as ErroApi).codigo;
       if (c === 409) loja.mudar({ gravacao: 'conflito' });
+      else if (c === 401) loja.mudar({ gravacao: 'codigo' });
       else { if (loja.estado.gravacao !== 'offline' && c !== 0) falhou(x); loja.mudar({ gravacao: 'offline' }); clearTimeout(tentativa); tentativa = setTimeout(() => void gravar(), 3000); }
     }
   })();
@@ -101,7 +102,7 @@ export async function gravar(): Promise<void> {
   if (loja.estado.gravacao === 'pendente') { clearTimeout(relogio); relogio = setTimeout(() => void gravar(), 200); }
 }
 export async function garantirNoDisco() { if (!loja.estado.noDisco || loja.estado.gravacao !== 'salvo') await gravar(); if (!loja.estado.noDisco) { // projeto ainda sem conteúdo: cria a pasta para receber arquivos
-    const p = loja.estado.projeto, r = await api<{ revisao: number }>('POST', '/api/projetos', p); loja.mudar({ revisao: r.revisao, noDisco: true, gravacao: 'salvo' }); escreverEndereco(); } if (loja.estado.gravacao === 'offline') throw new ErroApi(0, 'O programa do editor está fechado. Abra o INICIAR.bat outra vez.'); }
+    const p = loja.estado.projeto, r = await api<{ revisao: number }>('POST', '/api/projetos', p); loja.mudar({ revisao: r.revisao, noDisco: true, gravacao: 'salvo' }); escreverEndereco(); } if (loja.estado.gravacao === 'codigo') throw new ErroApi(401, SEM_CODIGO); if (loja.estado.gravacao === 'offline') throw new ErroApi(0, 'O programa do editor está fechado. Abra o INICIAR.bat outra vez.'); }
 /** Guarda uma cópia recuperável antes de mudanças grandes. */
 export async function copiaDeSeguranca(motivo: string) { const p = loja.estado.projeto; try { await garantirNoDisco(); await api('POST', `/api/projetos/${p.id}/copias`, { motivo, projeto: p }); } catch (e) { if ((e as ErroApi).codigo !== 0) falhou(e); } }
 export async function resolverConflito(escolha: 'minha' | 'outra') {

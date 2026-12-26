@@ -69,7 +69,7 @@ export function usarNaCena(cenaId: string, m: Midia): void {
 /** Vídeos soltos no editor preenchem as cenas que esperam gravação, em ordem. */
 export function distribuirClipes(ms: Midia[], cenaId?: string | null): boolean {
   const v = atual(), vs = ms.filter((m) => m.tipo === 'video'); if (!v || !vs.length) return false; const abertas = v.cenas.filter((c) => c.visual.tipo === 'aguardando' && !c.travada);
-  if (vs.length === 1 && abertas.length > 1) { const previsto = abertas.reduce((a, c) => a + c.duracao, 0); if ((vs[0].duracao ?? 0) > previsto * 0.6 && (vs[0].duracao ?? 0) > abertas[0].duracao * 1.5) { abrirJanela({ tipo: 'continuo', midiaId: vs[0].id, cenas: abertas.map((c) => c.id) }); return true; } }
+  if (vs.length === 1 && Ed.ehContinuo(vs[0], abertas)) { abrirJanela({ tipo: 'continuo', midiaId: vs[0].id, cenas: abertas.map((c) => c.id) }); return true; }
   if (vs.length > 1 && abertas.length) { const junta = `clipes-${Date.now()}`; vs.slice(0, abertas.length).forEach((m, i) => naVersao('clipes nas cenas', (x) => Ed.usarClipe(x, abertas[i].id, m, { trechosFala: m.trechosFala }), { junta, calado: true })); mostrarCena(abertas[0].id, true); const n = Math.min(vs.length, abertas.length); avisar(`${n} ${n === 1 ? 'clipe colocado' : 'clipes colocados'} em ordem nas cenas que esperavam gravação.${vs.length > n ? ` ${vs.length - n} ficaram em Materiais.` : ''}`); return true; }
   const alvo = v.cenas.find((c) => c.id === cenaId && c.visual.tipo === 'aguardando') ?? abertas[0] ?? v.cenas.find((c) => c.id === cenaId); if (!alvo) return false; usarNaCena(alvo.id, vs[0]); return true;
 }

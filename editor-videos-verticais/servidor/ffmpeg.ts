@@ -37,7 +37,7 @@ export function rodar(args: string[], op: { entrada?: Buffer | Uint8Array; aoErr
 }
 const resumoErro = (e: string) => e.split(/\r?\n/).filter((l) => /error|invalid|could not|no such|failed|denied|unknown/i.test(l)).slice(-2).join(' ').slice(0, 300);
 
-export interface Sondagem { duracao: number; largura?: number; altura?: number; giro: number; qps?: number; temVideo: boolean; temAudio: boolean; codec?: string }
+export interface Sondagem { duracao: number; largura?: number; altura?: number; giro: number; qps?: number; temVideo: boolean; temAudio: boolean; codec?: string; /** curva de brilho, quando o vídeo é HDR */ hdr?: string }
 /** Lê as informações do arquivo pela saída do próprio FFmpeg (dispensa o ffprobe). */
 export async function sondar(arquivo: string): Promise<Sondagem> {
   let txt = '';
@@ -47,7 +47,7 @@ export async function sondar(arquivo: string): Promise<Sondagem> {
   const d = txt.match(/Duration: (\d+):(\d+):([\d.]+)/), v = txt.match(/Stream #.*Video: (.*)/), a = /Stream #.*Audio: /.test(txt);
   const tam = v?.[1].match(/[ ,](\d{2,5})x(\d{2,5})/), giro = txt.match(/rotation of (-?[\d.]+) degrees/) ?? txt.match(/rotate\s*:\s*(-?\d+)/);
   if (!v && !a) throw new Error('Este arquivo não tem imagem nem som que o editor consiga ler.');
-  return { duracao: d ? +d[1] * 3600 + +d[2] * 60 + +d[3] : 0, largura: tam ? +tam[1] : undefined, altura: tam ? +tam[2] : undefined, giro: giro ? Math.round(+giro[1]) : 0, qps: Number(v?.[1].match(/([\d.]+) fps/)?.[1]) || undefined, temVideo: !!v && !/attached pic/.test(v[1]), temAudio: a, codec: v?.[1].split(/[ ,(]/)[0] };
+  return { duracao: d ? +d[1] * 3600 + +d[2] * 60 + +d[3] : 0, largura: tam ? +tam[1] : undefined, altura: tam ? +tam[2] : undefined, giro: giro ? Math.round(+giro[1]) : 0, qps: Number(v?.[1].match(/([\d.]+) fps/)?.[1]) || undefined, temVideo: !!v && !/attached pic/.test(v[1]), temAudio: a, codec: v?.[1].split(/[ ,(]/)[0], hdr: v?.[1].match(/arib-std-b67|smpte2084/)?.[0] };
 }
 
 /** Devolve amostras de 32 bits, um vetor por canal. `daImagem`: conta o tempo desde o começo do vídeo, mesmo que o som comece depois. */

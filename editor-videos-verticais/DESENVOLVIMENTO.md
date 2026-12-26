@@ -40,6 +40,13 @@ Precisa de Node 20.11 ou mais novo e de FFmpeg com libx264.
 - **Uma peça animada:** `motor/desenho/pecas.ts` e `motor/roteiro/categorias.ts`. A dobradiça é o ponto de rotação.
 - **Um comando escrito:** `motor/comandos.ts`.
 
+## Safari no iPhone
+
+- Campo com letra menor que 16 px faz a página dar zoom. A regra está em `base.css`.
+- `popover` traz `height: fit-content`, e o Safari estica uma grade assim até a tela inteira. Defina a altura.
+- Som e fala só começam dentro do toque. `liberarFala` e `contexto`, em `som.ts`, cuidam disso e da chave de silencioso.
+- Pela rede, o endereço não é seguro: não há câmera, microfone, área de transferência nem compartilhamento.
+
 ## Privacidade e segurança
 
 O servidor atende só este computador (`127.0.0.1`), recusa pedidos vindos de outras páginas e não faz chamadas externas durante o uso. As exceções partem de um clique ou da primeira abertura, e só recebem arquivos: componentes do programa e pacotes de voz, com a integridade conferida. `--rede` libera o acesso na rede local com código.

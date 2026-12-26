@@ -3,7 +3,6 @@ import { spawn } from 'node:child_process';
 import { randomInt, timingSafeEqual } from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
-import os from 'node:os';
 import path from 'node:path';
 import { criarExemplo } from '../motor/exemplo/caneca.ts';
 import type { Projeto } from '../motor/tipos.ts';
@@ -14,6 +13,7 @@ import { Rotas, type Pedido, anexo, corpoJson, json, servirArquivo } from './htt
 import { importarMidia, lerMidia, midiaDeVoz, previaDoRecorte, recortarMidia } from './midias.ts';
 import { Falha, criarCopia, criarProjeto, excluirProjeto, lerProjeto, listarCopias, listarProjetos, pastaProjeto, restaurarCopia, salvarProjeto } from './projetos.ts';
 import type { PedidoRecorte } from './recorte.ts';
+import { enderecosDaRede } from './rede.ts';
 import { cancelarInstalacao, catalogo, instalarPacote, motorDisponivel, removerPacote } from './vozes/instalar.ts';
 import { fecharNeural, sintetizarNeural } from './vozes/neural.ts';
 import { exportarZip, importarZip } from './zip.ts';
@@ -36,7 +36,6 @@ function abrirNoSistema(alvo: string, selecionar = false) {
   const [cmd, args] = w ? ['explorer.exe', selecionar ? [`/select,"${alvo}"`] : [alvo]] as const : m ? ['open', selecionar ? ['-R', alvo] : [alvo]] as const : ['xdg-open', [selecionar ? path.dirname(alvo) : alvo]] as const;
   const p = spawn(cmd, [...args], { detached: true, stdio: 'ignore', windowsVerbatimArguments: w && selecionar }); p.on('error', () => {}); p.unref();
 }
-const daRede = () => Object.values(os.networkInterfaces()).flat().filter((i) => i && i.family === 'IPv4' && !i.internal).map((i) => i!.address);
 
 export function rotas(fila: Fila): Rotas {
   const r = new Rotas(), pid = (x: Pedido) => x.p.id;
@@ -87,7 +86,7 @@ export function rotas(fila: Fila): Rotas {
 const CSP = "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self' blob:; worker-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 export async function iniciar(op: Opcoes = {}): Promise<Editor> {
   garantirPastas(); for (const f of fs.existsSync(TEMP) ? fs.readdirSync(TEMP) : []) if (/\.parcial/.test(f)) fs.rmSync(path.join(TEMP, f), { force: true });
-  const fila = new Fila(), r = rotas(fila), telas = op.interface ?? [path.join(RAIZ, 'programa', 'interface'), path.join(import.meta.dirname, 'interface')].find((d) => fs.existsSync(path.join(d, 'index.html'))) ?? '', codigo = op.rede ? op.codigo ?? String(randomInt(100000, 1000000)) : undefined, ips = op.rede ? daRede() : [];
+  const fila = new Fila(), r = rotas(fila), telas = op.interface ?? [path.join(RAIZ, 'programa', 'interface'), path.join(import.meta.dirname, 'interface')].find((d) => fs.existsSync(path.join(d, 'index.html'))) ?? '', codigo = op.rede ? op.codigo ?? String(randomInt(100000, 1000000)) : undefined, ips = op.rede ? enderecosDaRede() : [];
   const igual = (a: string, b: string) => { const x = Buffer.from(a), y = Buffer.from(b); return x.length === y.length && timingSafeEqual(x, y); };
   let erros = 0, soltar = 0;
   const servidor = http.createServer(async (req, res) => {
@@ -138,7 +137,11 @@ async function principal() {
   const e = await iniciar({ porta, rede });
   console.log(`\n  Editor aberto em ${e.enderecos[0]}\n  Vídeos prontos em ${PRONTOS}`);
   if (!caminhoFfmpeg()) console.log('  Atenção: o FFmpeg não foi encontrado; sem ele não dá para exportar nem importar vídeos.');
-  if (e.codigo) { console.log('\n  No celular, na mesma rede Wi-Fi, abra:'); for (const u of e.enderecos.slice(1)) console.log(`    ${u}/?codigo=${e.codigo}`); console.log(`  Código de acesso: ${e.codigo}`); }
+  if (e.codigo) {
+    const [certo, ...outros] = e.enderecos.slice(1);
+    if (!certo) console.log('\n  Este computador está sem rede. Conecte ao Wi-Fi e abra de novo para usar no celular.');
+    else { console.log(`\n  No celular, na mesma rede Wi-Fi, abra o navegador e digite:\n\n    ${certo}\n\n  Código de acesso: ${e.codigo}`); if (outros.length) console.log(`  Se não abrir, tente: ${outros.join('  ou  ')}`); }
+  }
   console.log('\n  Para fechar o editor, feche esta janela.\n');
   if (abrir) abrirNavegador(e.enderecos[0]);
   const sair = () => { void e.fechar().then(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); }; process.on('SIGINT', sair); process.on('SIGTERM', sair); process.on('SIGHUP', sair);

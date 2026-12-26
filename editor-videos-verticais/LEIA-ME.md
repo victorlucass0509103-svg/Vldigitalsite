@@ -31,13 +31,22 @@ Os projetos ficam em `projetos`. Para levar um projeto a outro computador, use *
 
 O exemplo já vem com voz. Para gerar voz nos seus vídeos, abra **Vozes** e instale **Vozes naturais** (126 MB, grátis, uso comercial liberado). Elas rodam no seu computador. Você também pode gravar pelo microfone ou importar um áudio.
 
-## Abrir no celular
+## Abrir no iPhone ou em outro celular
 
-1. Feche o editor e abra **INICIAR COM CELULAR.bat**.
-2. Se o Windows perguntar sobre o firewall, permita em **redes privadas**.
-3. No celular, na mesma rede Wi-Fi, digite o endereço e o código que aparecem na janela preta.
+O editor roda no computador e o celular serve de tela. Os dois precisam estar no mesmo Wi-Fi, com o computador ligado.
 
-No celular, o navegador não libera a câmera e o microfone por esse caminho. Grave com o aplicativo do aparelho e use **Importar**.
+1. No computador, feche o editor e abra **INICIAR COM CELULAR.bat**.
+2. Se o Windows perguntar sobre o firewall, marque **redes privadas** e permita.
+3. A janela preta mostra um endereço, parecido com `http://192.168.0.15:4580`, e um código de 6 números.
+4. No iPhone, abra o **Safari**, digite o endereço inteiro, com `http://`, e depois o código.
+
+O código muda a cada vez que o editor é aberto. Serve do iPhone 8 em diante, com iOS 16.4 ou mais novo.
+
+**Enviar do iPhone:** toque em **Fotos, vídeos ou áudio**. Fotos em HEIC são convertidas sozinhas. Para o formato de conversa com a câmera, grave as tomadas no aplicativo Câmera e envie todas de uma vez: elas entram na montagem na ordem dos nomes.
+
+**Guardar o vídeo no iPhone:** em **Vídeos**, toque em **Baixar MP4**. Abra o arquivo pela seta de downloads do Safari e toque em **Compartilhar → Salvar Vídeo**. Ele aparece no aplicativo Fotos.
+
+Por esse caminho, o navegador não libera a câmera e o microfone dentro da página. Grave com o aplicativo do aparelho e use **Importar**.
 
 ## Se algo der errado
 
@@ -47,6 +56,9 @@ No celular, o navegador não libera a câmera e o microfone por esse caminho. Gr
 | “Não consegui preparar…” | Confira a internet e abra o INICIAR.bat de novo. O download continua do que faltou. |
 | Antivírus bloqueou um arquivo | Libere a pasta do editor e abra de novo. |
 | Faixa amarela “O programa do editor está fechado” | Abra o INICIAR.bat outra vez. As mudanças estavam guardadas no navegador. |
-| Foto HEIC não entra | No celular, exporte a foto como JPG. |
+| O iPhone não abre o endereço | Confira se ele está no mesmo Wi-Fi, e não nos dados móveis ou na rede de convidados. No Windows, em **Configurações → Rede e Internet → Wi-Fi → Propriedades**, marque a rede como **Privada**. |
+| A janela preta mostra mais de um endereço | Use o primeiro. Os outros costumam ser de VPN ou de máquinas virtuais. |
+| “O editor foi aberto de novo no computador” | Toque em **Digitar o código** e use o número novo da janela preta. Suas mudanças voltam. |
+| Foto HEIC não entra pelo computador | Envie a foto pelo próprio iPhone, que ela é convertida sozinha. Se preferir, em **Ajustes → Câmera → Formatos**, escolha **Mais Compatível** antes de fotografar. |
 
 O que foi testado e o que falta testar está em [TESTES.md](TESTES.md). Para mexer no código, veja [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md).
