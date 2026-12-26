@@ -9,7 +9,7 @@ import { modelo } from '../desenho/elenco.ts';
 import { copiarComDuracao, definirDuracao, type Resultado } from '../edicao.ts';
 import { duracaoEstimada } from '../fala.ts';
 import { cenaVazia, integrante, legendasDo, novoId, trilhasDo } from '../padroes.ts';
-import { flexao, maiuscula, minuscula, normal } from '../portugues.ts';
+import { flexao, maiuscula, minuscula, normal, concordar, type Sujeito } from '../portugues.ts';
 import { montagem, noQuadro } from '../tempo.ts';
 import { APRESENTA, ARCOS_A, ARCOS_B, ARCOS_C, type ArcoA, type ArcoB, type ArcoC, type Falas, type Pessoa, REPETE, TESTES } from './arcos.ts';
 import { type Improviso, categoria } from './categorias.ts';
@@ -83,8 +83,9 @@ function fazerCena(b: Esboco, fb: Fabrica, i: number): Cena {
   });
   const natural = t + (b.fim ?? 0.75), duracao = noQuadro(Math.max(def.minimo, natural)), L: Tempos = falas.map((f) => [f.inicio, f.inicio + f.duracao]), mec = (fn ?? fb.c.f1).mecanismo;
   const x = flexionar(p), nome = (id: unknown) => fb.elenco.find((e) => e.id === id)?.nome ?? 'a pessoa', o = `${x.f.o} ${x.curto}`, im = NOME_IMPROVISO[fb.c.imp];
-  const info: Falando = { esq: nome(params.esq), dir: nome(params.dir), o, um: `${x.f.um} ${x.curto}`, no: `${x.f.no} ${x.curto}`, funcao: x.frase((fn ?? fb.c.f1).texto).replace(/\.$/, '').replace(/^(Ele|Ela|Eles|Elas) /, ''), improviso: `${flexao(im.g).o} ${im.nome}`, grande: p.porte === 'chao', params };
-  const dir = def.direcao(info), dem = fn?.demonstracao;
+  const info: Falando = { esq: nome(params.esq), dir: nome(params.dir), o, um: `${x.f.um} ${x.curto}`, no: `${x.f.no} ${x.curto}`, funcao: x.frase((fn ?? fb.c.f1).texto).replace(/\.$/, '').replace(/^(Ele|Ela|Eles|Elas) /, ''), frase: x.fraseO((fn ?? fb.c.f1).texto).replace(/\.$/, ''), improviso: `${flexao(im.g).o} ${im.nome}`, grande: p.porte === 'chao', params };
+  const suj: Sujeito[] = [...fb.elenco.map((e) => ({ nome: e.nome, genero: modelo(e.modelo).genero, gente: true })), { nome: o, genero: p.genero, plural: p.plural, gente: false }], cc = (s: string) => concordar(s, suj), ou = (s?: string) => (s === undefined ? s : cc(s));
+  const bruta = def.direcao(info), dir = { ...bruta, movimentos: bruta.movimentos.map((m) => maiuscula(cc(m))), olhar: ou(bruta.olhar), maos: ou(bruta.maos), objetoNoInicio: ou(bruta.objetoNoInicio), objetoNoFim: ou(bruta.objetoNoFim), posicaoFinal: cc(bruta.posicaoFinal) }, dem = fn?.demonstracao;
   const efeitos: Efeito[] = def.sons(params, mec).map((s) => ({ id: novoId('e'), som: s.som, marca: s.marca, em: s.em ?? 0, volume: s.volume ?? 0.7 }));
   let cena = cenaVazia({
     titulo: b.titulo, papel: b.papel, duracao, falas, efeitos, semente: fb.semente * 13 + i, marcas: def.marcas(L, duracao, params), ambiente: ['radial', 'pensa', 'claro'].includes(b.acao) ? undefined : set.ambiente, respiro: b.fim ?? 0.75,

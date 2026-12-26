@@ -22,7 +22,7 @@ export function garantirPastas() { for (const p of [PROJETOS, PRONTOS, TEMP]) fs
 const RESERVADOS = /^(con|prn|aux|nul|com\d|lpt\d)$/i;
 /** Nome aceito pelo Windows, com acentos preservados. */
 export function nomeDeArquivo(nome: string, padrao = 'video'): string {
-  const n = nome.normalize('NFC').replace(/[<>:"/\\|?*\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 80).trim();
+  const n = nome.normalize('NFC').replace(/[<>"?*\u0000-\u001f]/g, '').replace(/[:/\\|]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '').slice(0, 80).trim();
   return !n || RESERVADOS.test(n) ? padrao : n;
 }
 /** Junta caminhos sem permitir sair da pasta base. */

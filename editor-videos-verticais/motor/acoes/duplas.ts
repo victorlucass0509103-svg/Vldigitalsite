@@ -1,4 +1,5 @@
 // Formato A: quem duvidava do objeto agora não quer largar.
+import { minuscula } from '../portugues.ts';
 import { type P, alfa, chaves, clarear, comEstado, elipse, entra, escurecer, faixa, janela, limitar, mistura, p, passa, pintar, quica, rad, retangulo, sai, sombraChao, suave } from '../desenho/base.ts';
 import { NOME_IMPROVISO, PEGA_IMPROVISO, estrela, improviso, seta } from '../desenho/aderecos.ts';
 import type { Improviso } from '../roteiro/categorias.ts';
@@ -102,8 +103,8 @@ const testa: AcaoDef = {
   marcas: (l, d) => { const fim0 = L(l, 0)[1], age = l.length > 2 ? Math.max(l[1][0] - 0.05, fim0 + 0.15) : fim0 + 0.25, ult = l[l.length - 1]; const pronto = Math.min(age + 1.25, (l.length > 1 ? Math.max(ult[0] - 0.2, age + 0.7) : d - 0.8)); return { duvida: Math.max(0, L(l, 0)[0] - 0.1), age, pronto, reage: l.length > 1 ? Math.max(ult[0] - 0.12, pronto) : pronto + 0.15 }; },
   sons: (_p, m) => [{ som: SOM_DO[m][0], marca: 'age', em: 0.04, volume: 0.7 }, { som: SOM_DO[m][1], marca: 'pronto', em: -0.03, volume: 0.75 }],
   direcao: (f) => ({
-    plano: 'Plano médio das duas pessoas, aproximação no mecanismo durante o teste e volta para a reação.', movimentos: [`${f.esq} cruza os braços e olha para ${f.o} com desconfiança.`, `A mão chega ao ponto de contato.`, `${f.o}: ${f.funcao}. A mão acompanha a peça até o fim do movimento.`, `${f.esq} descruza os braços e se inclina para ver.`],
-    olhar: 'O olhar vai para a peça antes da mão e volta para a outra pessoa na reação.', maos: 'Os dedos ficam em contato com a parte que se move.', objetoNoInicio: `${f.o} parado, antes do movimento.`, objetoNoFim: `${f.o} depois do movimento: ${f.funcao}.`, posicaoFinal: `${f.esq} surpreso, com o corpo inclinado para ${f.o}.`,
+    plano: 'Plano médio das duas pessoas, aproximação no mecanismo durante o teste e volta para a reação.', movimentos: [`${f.esq} cruza os braços e olha para ${f.o} com desconfiança.`, `A mão chega ao ponto de contato.`, `${f.frase}. A mão acompanha a peça até o fim do movimento.`, `${f.esq} descruza os braços e se inclina para ver.`],
+    olhar: 'O olhar vai para a peça antes da mão e volta para a outra pessoa na reação.', maos: 'Os dedos ficam em contato com a parte que se move.', objetoNoInicio: `${f.o} parado, antes do movimento.`, objetoNoFim: `${f.o} parado, depois do movimento.`, posicaoFinal: `${f.esq} surpreso, com o corpo inclinado para ${f.o}.`,
   }),
   desenhar(q) {
     const P = abrir(q), { ctx, t } = q, dv = P.m('duvida', 0.2), age = P.m('age', 1.8), pronto = P.m('pronto', 2.9), reage = P.m('reage', 3.3), mec = P.mec;
@@ -209,7 +210,7 @@ const PALETAS: [string, string][] = [['#ffd34d', '#ffb629'], ['#ff8a72', '#f56a5
 const radial: AcaoDef = {
   id: 'radial', nome: 'Detalhe com seta em fundo radial', minimo: 3,
   marcas: (l, d) => ({ entra: 0.05, seta1: L(l, 0)[0] - 0.02, seta2: l[1] ? l[1][0] - 0.02 : d * 0.6 }), sons: () => [{ som: 'vupt', em: 0, volume: 0.55 }, { som: 'pop', marca: 'seta1', em: 0.02, volume: 0.7 }, { som: 'pop', marca: 'seta2', em: 0.02, volume: 0.7 }],
-  direcao: (f) => ({ plano: 'Plano fechado do objeto sozinho, centralizado, em fundo de raios coloridos girando devagar.', movimentos: [`${f.o} entra crescendo do centro.`, `Uma seta grossa aponta para a parte que mostra: ${f.funcao}.`, 'A seta muda para o detalhe seguinte junto com a fala.'], objetoNoInicio: `${f.o} pequeno no centro.`, objetoNoFim: `${f.o} ocupando o meio do quadro, com a seta no detalhe.`, posicaoFinal: 'Objeto parado e a seta apontada para o último detalhe.', luz: 'luz frontal uniforme', cenario: 'fundo gráfico de raios em duas cores' }),
+  direcao: (f) => ({ plano: 'Plano fechado do objeto sozinho, centralizado, em fundo de raios coloridos girando devagar.', movimentos: [`${f.o} entra crescendo do centro.`, `Uma seta grossa aponta para o detalhe da fala: ${minuscula(f.frase)}.`, 'A seta muda para o detalhe seguinte junto com a fala.'], objetoNoInicio: `${f.o} pequeno no centro.`, objetoNoFim: `${f.o} ocupando o meio do quadro, com a seta no detalhe.`, posicaoFinal: 'Objeto parado e a seta apontada para o último detalhe.', luz: 'luz frontal uniforme', cenario: 'fundo gráfico de raios em duas cores' }),
   desenhar(q) {
     const P = abrir(q), { ctx, tr, t } = q, s1 = P.m('seta1', 0.6), s2 = P.m('seta2', 2.4), [a, b] = PALETAS[q.cena.semente % PALETAS.length], fs = q.produto?.funcoes ?? [], f1 = fs[0], f2 = fs[1];
     ctx.fillStyle = a; ctx.fillRect(0, 0, 1080, 1920); ctx.save(); ctx.translate(540, 1000); ctx.rotate(t * 0.16); ctx.fillStyle = b; for (let i = 0; i < 14; i++) { ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 1500, (i / 14) * Math.PI * 2, ((i + 0.5) / 14) * Math.PI * 2); ctx.closePath(); ctx.fill(); } ctx.restore();

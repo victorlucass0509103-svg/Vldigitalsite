@@ -36,6 +36,11 @@ export interface Midia {
   falaDe?: number;
   falaAte?: number;
   temTransparencia?: boolean;
+  /** Trechos com voz, separados por pausas. */
+  trechosFala?: [number, number][];
+  /** Imagem do último quadro: guia para a próxima tomada. */
+  ultimoQuadro?: string;
+  aviso?: string;
   origem: OrigemMidia;
   produtoId?: string;
   estado: 'pronta' | 'processando' | 'erro';

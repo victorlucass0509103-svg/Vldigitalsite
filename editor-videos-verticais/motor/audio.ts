@@ -61,3 +61,12 @@ export function mudarTom(x: Float32Array, fator: number): Float32Array {
 }
 
 export function reamostrar(x: Float32Array, de: number, para: number): Float32Array { return de === para ? x : mudarTom(x, de / para); }
+
+/** Trechos falados separados por pausas de pelo menos `pausa` segundos. */
+export function trechosDeFala(x: Float32Array, sr: number, pausa = 0.32): [number, number][] {
+  const q = quadros(x, sr), ord = Float32Array.from(q).sort(), forte = ord[Math.floor(ord.length * 0.95)] ?? 0, chao = ord[Math.floor(ord.length * 0.1)] ?? 0;
+  if (forte < 0.0015) return [];
+  const lim = Math.max(forte * 0.09, Math.min(chao * 3, forte * 0.35)), r: [number, number][] = [];
+  for (let i = 0; i < q.length; i++) { if (q[i] <= lim) continue; const t = i * JANELA, u = r[r.length - 1]; if (u && t - u[1] < pausa) u[1] = t + JANELA; else r.push([t, t + JANELA]); }
+  return r.filter(([a, b]) => b - a > 0.09).map(([a, b]) => [Math.max(0, a - 0.04), Math.min(x.length / sr, b + 0.1)]);
+}

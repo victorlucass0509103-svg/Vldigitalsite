@@ -74,7 +74,7 @@ export function planoDeAudio(pr: Projeto, v: Versao): PlanoAudio {
     const pontos: [number, number][] = [[0, juntas[0]?.[0] < RAMPA ? g * ABAIXA : g]];
     for (const [a, b] of juntas) pontos.push([Math.max(0, a - RAMPA), g], [a, g * ABAIXA], [b, g * ABAIXA], [b + RAMPA * 1.8, g]);
     pontos.sort((x, y) => x[0] - y[0]);
-    eventos.push({ fonte: { tipo: 'som', id: v.musica }, trilha: 'musica', em: 0, corteDe: 0, duracao, laco: true, pontos, entrada: 0.12, saida: Math.min(0.9, duracao / 4) });
+    eventos.push({ fonte: v.musica.startsWith('midia:') ? { tipo: 'midia', id: v.musica.slice(6) } : { tipo: 'som', id: v.musica }, trilha: 'musica', em: 0, corteDe: 0, duracao, laco: true, pontos, entrada: 0.12, saida: Math.min(0.9, duracao / 4) });
   }
   return { duracao, eventos };
 }

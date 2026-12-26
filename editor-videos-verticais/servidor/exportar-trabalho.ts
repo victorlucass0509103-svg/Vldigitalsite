@@ -37,6 +37,11 @@ async function desenharTudo(ped: PedidoExportacao, total: number, escrever: (px:
   } finally { await Promise.all(ts.map((w) => w.terminate())); }
 }
 
+/** Encerra a exportação em andamento; os arquivos parciais são apagados. */
+let parar: (() => void) | null = null, cancelado = false;
+export function cancelar() { cancelado = true; parar?.(); }
+const conferir = () => { if (cancelado) throw new Error('Cancelado.'); };
+
 export async function exportar(ped: PedidoExportacao, avisar: (a: Aviso) => void): Promise<{ duracao: number; bytes: number }> {
   const pr = ped.projeto, v = pr.versoes.find((x) => x.id === ped.versaoId);
   if (!v) throw new Error('A versão não existe mais no projeto.');
@@ -48,13 +53,13 @@ export async function exportar(ped: PedidoExportacao, avisar: (a: Aviso) => void
     avisar({ tipo: 'progresso', etapa: 'som', feito: 0, total: 1 });
     const plano = planoDeAudio(pr, v), chave = (f: Fonte) => `${f.tipo}:${f.id}`, pronto = new Map<string, Float32Array[]>();
     for (const e of plano.eventos) {
-      const k = chave(e.fonte); if (pronto.has(k)) continue;
+      const k = chave(e.fonte); conferir(); if (pronto.has(k)) continue;
       const arq = e.fonte.tipo === 'som' ? path.join(RECURSOS, 'sons', SONS.find((s) => s.id === e.fonte.id)?.arquivo ?? '') : (() => { const mm = ms.get(e.fonte.id)!; return dentro(ped.pasta, mm.audio ?? mm.arquivo); })();
       if (!fs.existsSync(arq) || fs.statSync(arq).isDirectory()) { if (e.fonte.tipo === 'midia') throw new Error(`Falta o arquivo de áudio “${ms.get(e.fonte.id)?.nome ?? e.fonte.id}”.`); continue; }
       pronto.set(k, await decodificar(arq, e.fonte.tipo === 'som' && e.trilha === 'musica' ? 2 : e.fonte.tipo === 'midia' ? 2 : 1));
     }
     fs.writeFileSync(som, wav(mixar(plano, (f) => pronto.get(chave(f)) ?? null, 48000)));
-    pronto.clear();
+    pronto.clear(); conferir();
 
     // ---------- imagem ----------
     const ff = spawn(exigirFfmpeg(), ['-hide_banner', '-v', 'error', '-y',
@@ -71,9 +76,9 @@ export async function exportar(ped: PedidoExportacao, avisar: (a: Aviso) => void
     ff.stdin!.on('error', () => { morreu = true; avisarDreno?.(); });
     ff.stdin!.on('drain', () => avisarDreno?.());
     const fim = new Promise<void>((ok, nao) => { ff.on('error', nao); ff.on('close', (c) => { morreu = true; avisarDreno?.(); if (c === 0) ok(); else nao(new Error(`O FFmpeg não concluiu o vídeo. ${erroFf.trim().split('\n').slice(-1)[0] ?? ''}`.trim())); }); });
-    fim.catch(() => {});
+    fim.catch(() => {}); parar = () => ff.kill('SIGKILL');
     await desenharTudo(ped, total, async (px) => {
-      if (morreu) await fim;
+      conferir(); if (morreu) await fim;
       if (!ff.stdin!.write(px)) await new Promise<void>((r) => { avisarDreno = r; });
     }, (feito) => avisar({ tipo: 'progresso', etapa: 'imagem', feito, total }));
     avisar({ tipo: 'progresso', etapa: 'final', feito: total, total });
@@ -82,15 +87,18 @@ export async function exportar(ped: PedidoExportacao, avisar: (a: Aviso) => void
     fs.renameSync(parcial, ped.saida);
     return { duracao: total / QPS, bytes: fs.statSync(ped.saida).size };
   } finally {
-    for (const f of [parcial, som]) fs.rmSync(f, { force: true });
+    parar = null;
+    // no Windows o arquivo pode ficar preso por instantes depois que o FFmpeg fecha
+    for (const f of [parcial, som]) for (let i = 0; i < 20; i++) { try { fs.rmSync(f, { force: true }); break; } catch { await new Promise((r) => setTimeout(r, 100)); } }
   }
 }
 
 if (process.send) {
-  process.on('message', async (ped: PedidoExportacao) => {
+  process.on('message', async (ped: PedidoExportacao | 'cancelar') => {
+    if (ped === 'cancelar') return cancelar();
     const avisar = (a: Aviso) => { try { process.send!(a); } catch { /* o servidor fechou */ } };
     try { const r = await exportar(ped, avisar); process.send!({ tipo: 'pronto', ...r }, () => process.exit(0)); }
-    catch (e) { process.send!({ tipo: 'erro', mensagem: (e as Error).message }, () => process.exit(1)); }
+    catch (e) { if (cancelado) process.exit(3); process.send!({ tipo: 'erro', mensagem: (e as Error).message }, () => process.exit(1)); }
   });
-  process.on('disconnect', () => process.exit(2));
+  process.on('disconnect', () => { cancelar(); setTimeout(() => process.exit(2), 1500); });
 }

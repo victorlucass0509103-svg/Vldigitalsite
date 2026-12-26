@@ -16,7 +16,8 @@
   },
   "dependencies": {
     "@napi-rs/canvas": "1.2.1",
-    "fflate": "0.8.4"
+    "fflate": "0.8.4",
+    "unbzip2-stream": "1.4.3"
   },
   "devDependencies": {
     "@types/node": "22.20.8",

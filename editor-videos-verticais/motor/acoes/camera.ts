@@ -1,4 +1,5 @@
 // Formato C: guia ilustrado de cada tomada para quem vai gravar com a câmera.
+import { minuscula } from '../portugues.ts';
 import { type P, alfa, chaves, clarear, comEstado, curvaPor, elipse, faixa, janela, mistura, p, passa, pintar, poligono, rad, retangulo, sai, sombraChao } from '../desenho/base.ts';
 import { improviso } from '../desenho/aderecos.ts';
 import { alcaDaCaneca, desenharCaneca, tigela } from '../desenho/objetos.ts';
@@ -58,7 +59,7 @@ function grande(P: Palco, fecha: boolean) {
 const cProduto: AcaoDef = {
   id: 'c-produto', nome: 'Tomada 2: o objeto na mão', minimo: 6.5,
   marcas: (l, d) => ({ mostra: 0.35, detalhe: l[1]?.[0] ?? d * 0.5, solta: d - 0.6 }), sons: () => [],
-  direcao: (f) => ({ plano: 'A mesma câmera parada e a mesma distância da tomada anterior.', movimentos: f.grande ? [`${f.esq} dá um passo para o lado e mostra ${f.o}.`, `A mão encosta na parte que mostra: ${f.funcao}.`, 'Faça o movimento devagar, uma vez.'] : [`${f.esq} traz ${f.o} para a altura do peito, sobre a palma da mão.`, `A outra mão aponta a parte que mostra: ${f.funcao}.`, 'Faça o movimento devagar, uma vez.'], olhar: 'Para a lente no começo da frase; para o objeto durante o detalhe; de volta para a lente.', maos: 'Dedos por baixo e por trás do objeto: nada cobre a parte importante nem o rótulo.', objetoNoInicio: `${f.o} entrando no quadro pela direita, na altura do peito.`, objetoNoFim: `${f.o} parado na palma da mão, com a frente para a câmera.`, audio: 'voz próxima, sem música', posicaoFinal: `${f.esq} com ${f.o} na mão, na altura do peito.` }),
+  direcao: (f) => ({ plano: 'A mesma câmera parada e a mesma distância da tomada anterior.', movimentos: f.grande ? [`${f.esq} dá um passo para o lado e mostra ${f.o}.`, `A mão encosta na parte de que a fala trata: ${minuscula(f.frase)}.`, 'Faça o movimento devagar, uma vez.'] : [`${f.esq} traz ${f.o} para a altura do peito, sobre a palma da mão.`, `A outra mão indica o detalhe da fala: ${minuscula(f.frase)}.`, 'Faça o movimento devagar, uma vez.'], olhar: 'Para a lente no começo da frase; para o objeto durante o detalhe; de volta para a lente.', maos: 'Dedos por baixo e por trás do objeto: nada cobre a parte importante nem o rótulo.', objetoNoInicio: `${f.o} entrando no quadro pela direita, na altura do peito.`, objetoNoFim: `${f.o} parado na palma da mão, com a frente para a câmera.`, audio: 'voz próxima, sem música', posicaoFinal: `${f.esq} com ${f.o} na mão, na altura do peito.` }),
   desenhar(q) {
     const P0 = abrir(q), P = enquadre(P0), { t } = q; if (P0.grande) return grande(P0, false);
     const mo = P.m('mostra', 0.35), de = P.m('detalhe', 3.2), g = gestoDe(q), k = faixa(t, mo, mo + 0.6, passa), m = P.mec, kd = faixa(t, de + 0.1, Math.min(de + 1.4, q.dur - 0.6)), ez = P.ap.tipo === 'peca' ? (P0.grande ? 0.58 : P.ap.peca === 'suporte-celular' ? 0.72 : 0.78) : P0.grande ? 0.7 : 0.8;

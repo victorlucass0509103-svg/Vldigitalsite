@@ -50,3 +50,15 @@ export function lerOrdinal(s: string, total: number): number | null {
   return i >= 0 ? i + 1 : null;
 }
 export const ORDINAL = '(?:primeir|segund|terceir|quart|quint|sext|setim|oitav|non|decim|ultim|penultim)[ao]';
+
+const DE_GENTE = 'surpreso|orgulhoso|tranquilo|agarrado|paralisado|inclinado|sentado|quieto|sério|ocupado|abraçado|desconfiado|animado|encolhido', DE_TUDO = 'parado|pequeno|apoiado|guardado|aberto|fechado|encostado|coberto|escondido|centralizado|sozinho';
+const RE_ADJ = new RegExp(`(?<!(?:corpo|peito|olhar|rosto|braço|tempo|lado|quadro|plano) )(?<![\\wÀ-ú])(?:(${DE_GENTE})|(${DE_TUDO}))(?![\\wÀ-ú])`, 'g');
+export interface Sujeito { nome: string; genero: Genero; plural?: boolean; gente: boolean }
+/** Faz o adjetivo acompanhar quem ele descreve: “Dona Cida parado” vira “Dona Cida parada”. */
+export function concordar(t: string, sujeitos: Sujeito[]): string {
+  return t.replace(RE_ADJ, (adj, pessoa: string | undefined, _tudo, em: number) => {
+    let melhor: Sujeito | undefined, onde = -1; const antes = t.slice(0, em), corte = Math.max(antes.lastIndexOf('. '), antes.lastIndexOf('; '));
+    for (const s of sujeitos) { if (pessoa && !s.gente) continue; const k = antes.toLowerCase().lastIndexOf(s.nome.toLowerCase()); if (k > corte && k > onde) { onde = k; melhor = s; } }
+    return !melhor ? adj : `${melhor.genero === 'f' ? `${adj.slice(0, -1)}a` : adj}${melhor.plural ? 's' : ''}`;
+  });
+}
