@@ -141,6 +141,19 @@ export function usarClipe(v: Versao, id: string, m: Midia, op: { trechosFala?: [
   return { versao: trocar(v, i, { ...c, visual, duracao, falas, trecho: undefined, efeitos: esperando ? [] : c.efeitos.filter((e) => tempoDoEfeito(c, e) < duracao), simulacao: false }), aviso, cenaId: id };
 }
 
+/** Um vídeo contínuo cobre as tomadas em sequência: cada cena usa o seu pedaço. */
+export function distribuirContinuo(v: Versao, m: Midia, cenaIds: string[]): Resultado {
+  const alvo = v.cenas.filter((c) => cenaIds.includes(c.id) && !c.travada), total = m.duracao ?? 0, previsto = alvo.reduce((a, c) => a + c.duracao, 0);
+  if (!alvo.length || total < alvo.length * DURACAO_MINIMA) return nada(v, 'Este vídeo é curto demais para dividir entre as tomadas.');
+  const k = Math.abs(total - previsto) < 1.2 && total >= previsto - 1 / 30 ? 1 : total / previsto; let de = 0, r = v;
+  alvo.forEach((c, i) => {
+    const ate = i === alvo.length - 1 && k !== 1 ? total : noQuadro(de + c.duracao * k), d = noQuadro(Math.min(ate, total) - de), ts = (m.trechosFala ?? []).map(([a, b]): [number, number] => [Math.max(a, de) - de, Math.min(b, de + d) - de]).filter(([a, b]) => b - a > 0.08), n = r.cenas.findIndex((x) => x.id === c.id), voz = c.falas.some((f) => f.midiaId);
+    r = trocar(r, n, { ...c, visual: { tipo: 'clipe', midiaId: m.id, de, quadro: { x: 0, y: 0, zoom: 1 }, volume: voz ? 0 : 1 }, duracao: d, trecho: undefined, efeitos: [], simulacao: false, falas: m.temAudio && !voz ? alinharFalas(c.falas, ts, d).map((f) => ({ ...f, origem: 'clipe' as OrigemVoz })) : c.falas });
+    de = noQuadro(de + d);
+  });
+  return { versao: r, cenaId: alvo[0].id, aviso: k === 1 ? undefined : `O vídeo tem ${virg(total)} s; dividi na mesma proporção das tomadas.` };
+}
+
 // ---------- tempo ----------
 interface No { de: number; ate: number; rigido: boolean; min: number }
 /** Falas são rígidas; só as pausas esticam ou encolhem. A pausa antes da piada fica inteira. */
@@ -214,9 +227,14 @@ export function definirAudio(v: Versao, falaId: string, m: Midia, origem: Origem
   const a = acharFala(v, falaId);
   if (!a) return nada(v, 'Fala não encontrada.');
   if (a.cena.travada) return nada(v, travada(a.i));
-  const de = m.falaDe ?? 0, ate = m.falaAte ?? m.duracao ?? a.fala.duracao, f: Fala = { ...a.fala, midiaId: m.id, corteDe: de, origem, blocos: undefined, continua: false };
-  const c = { ...a.cena, falas: a.cena.falas.map((x) => (x.id === falaId ? f : x)), visual: a.cena.visual.tipo === 'clipe' && a.fala.origem === 'clipe' ? { ...a.cena.visual, volume: 0 } : a.cena.visual };
-  return { versao: trocar(v, a.i, novaDuracaoDaFala(c, f, Math.max(0.2, ate - de))), cenaId: c.id, falaId };
+  const de = m.falaDe ?? 0, ate = m.falaAte ?? m.duracao ?? a.fala.duracao, d = Math.max(0.2, ate - de), f: Fala = { ...a.fala, midiaId: m.id, corteDe: de, origem, blocos: undefined, continua: false };
+  // regravação por cima da voz do clipe: a imagem e as outras falas ficam onde estão
+  if (a.cena.visual.tipo === 'clipe' && a.cena.falas.some((x) => x.origem === 'clipe')) {
+    const prox = a.cena.falas[a.j + 1], falta = f.inicio + d - (prox?.inicio ?? Infinity), falas = a.cena.falas.map((x) => (x.id === falaId ? { ...f, duracao: d } : x));
+    return { versao: trocar(v, a.i, { ...a.cena, falas, duracao: Math.max(a.cena.duracao, Math.ceil((f.inicio + d) * 30 - 1e-6) / 30) }), cenaId: a.cena.id, falaId, aviso: falta > 0.02 ? `A gravação nova é ${virg(falta)} s mais longa e cobre o começo da fala seguinte. Grave mais rápido ou regrave também a próxima.` : undefined };
+  }
+  const c = { ...a.cena, falas: a.cena.falas.map((x) => (x.id === falaId ? f : x)) };
+  return { versao: trocar(v, a.i, novaDuracaoDaFala(c, f, d)), cenaId: c.id, falaId };
 }
 export function tirarAudio(v: Versao, falaId: string): Resultado {
   const a = acharFala(v, falaId);

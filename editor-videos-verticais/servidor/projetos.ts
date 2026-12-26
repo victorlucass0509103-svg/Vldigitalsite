@@ -24,6 +24,7 @@ export function lerProjeto(id: string): Guardado {
   catch { const c = listarCopias(id)[0]; if (c) return JSON.parse(fs.readFileSync(path.join(pastaProjeto(id), 'copias', c.arquivo), 'utf8')) as Guardado; throw new Falha(500, 'O arquivo do projeto está danificado e não há cópia de segurança.'); }
 }
 export function criarProjeto(p: Projeto = projetoVazio()): Guardado {
+  if (existe(p.id)) throw new Falha(409, 'Este projeto já existe.', { revisao: lerProjeto(p.id).revisao });
   const d = pastaProjeto(p.id); fs.mkdirSync(path.join(d, 'midias'), { recursive: true }); fs.mkdirSync(path.join(d, 'copias'), { recursive: true });
   const g: Guardado = { ...p, revisao: 1 }; gravarAtomico(arquivo(p.id), JSON.stringify(g)); return g;
 }

@@ -1,0 +1,40 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { montagem } from '../../../motor/tempo.ts';
+import { Quadro } from '../componentes/Quadro.tsx';
+import { Icone } from '../componentes/icones.tsx';
+import { Botao, Deslizante, Dialogo, Segmentos, Selecao, cx, fecharJanela, seg } from '../componentes/ui.tsx';
+import { copiarInstrucoes, guiaAnterior, importarParaCena } from '../editor/PainelCena.tsx';
+import { usarNaCena } from '../nucleo/acoes.ts';
+import { abrirJanela, avisar, usar, versaoDe } from '../nucleo/estado.ts';
+import { enviarArquivo, escolherArquivos } from '../nucleo/envios.ts';
+import { TIPO_VIDEO, extensaoDe, useGravador } from '../nucleo/gravador.ts';
+import { enderecoDaMidia } from '../nucleo/som.ts';
+import { tocador } from '../nucleo/tocador.ts';
+import { Medidor } from './GravarVoz.tsx';
+
+export function JanelaGravarVideo({ cenaId }: { cenaId: string }) {
+  const pr = usar((e) => e.projeto), v = usar((e) => versaoDe(e)), i = v?.cenas.findIndex((c) => c.id === cenaId) ?? -1, c = v?.cenas[i], [frente, setFrente] = useState(true), [cams, setCams] = useState<MediaDeviceInfo[]>([]), [cam, setCam] = useState(''), [guia, setGuia] = useState<'anterior' | 'desenho' | 'nada'>('desenho'), [forca, setForca] = useState(0.38), [oc, setOc] = useState(false), vivo = useRef<HTMLVideoElement>(null), palco = useRef<HTMLDivElement>(null), [larg, setLarg] = useState(260);
+  const restricoes = useMemo<MediaStreamConstraints>(() => ({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: true }, video: { ...(cam ? { deviceId: { exact: cam } } : { facingMode: frente ? 'user' : 'environment' }), width: { ideal: 1080 }, height: { ideal: 1920 }, frameRate: { ideal: 30 } } }), [cam, frente]);
+  const limite = c?.duracao ?? 6, g = useGravador({ restricoes, oque: 'câmera', tipo: TIPO_VIDEO, contagem: 3, limite: limite + 0.12, bits: 12_000_000 });
+  useEffect(() => { tocador.pausar(); }, []);
+  useEffect(() => { if (vivo.current && g.fluxo) { vivo.current.srcObject = g.fluxo; void vivo.current.play().catch(() => {}); } if (g.fluxo) void navigator.mediaDevices.enumerateDevices().then((d) => setCams(d.filter((x) => x.kind === 'videoinput'))); }, [g.fluxo, g.fase]);
+  useEffect(() => { const o = new ResizeObserver(() => setLarg(palco.current?.clientWidth ?? 260)); if (palco.current) o.observe(palco.current); return () => o.disconnect(); }, []);
+  const ant = v ? guiaAnterior(v, i, pr.midias) : null; useEffect(() => { setGuia(ant?.url ? 'anterior' : 'desenho'); }, [cenaId, ant?.url]);
+  if (!v || !c) return null; const d = c.direcao, m = montagem(v).cenas[i], fala = c.falas.find((f) => g.tempo >= f.inicio - 0.4 && g.tempo <= f.inicio + f.duracao + 0.25) ?? (g.fase === 'gravando' ? c.falas.find((f) => f.inicio > g.tempo) : c.falas[0]), espelha = frente && !cam, esperando = v.cenas.filter((x) => x.visual.tipo === 'aguardando' && x.id !== cenaId && !x.travada);
+  const guardar = async (b: Blob, seguir: boolean) => { setOc(true); try { const x = await enviarArquivo(b instanceof File ? b : new File([b], `Tomada ${i + 1}.${extensaoDe(b.type)}`, { type: b.type }), { origem: 'gravada' }); if (!x) return; usarNaCena(cenaId, x); if (seguir && esperando.length) { abrirJanela({ tipo: 'gravar-video', cenaId: esperando[0].id }); return; } fecharJanela(); avisar('Tomada no lugar. O resto da montagem continua igual.'); } finally { setOc(false); } };
+  const passos: [string, string | undefined][] = [['Fala', c.falas.map((f) => `“${f.texto}”`).join(' ') || 'Sem fala nesta tomada.'], ['Olhar', d.olhar], ['Mãos', d.maos], ['Objeto no primeiro quadro', d.objetoNoInicio], ['Objeto no último quadro', d.objetoNoFim], ['Luz', d.luz], ['Posição final', d.posicaoFinal]];
+  return <Dialogo largo className="gravar-video" titulo={`Gravar: ${c.titulo}`} fechar={fecharJanela}>
+    <div className="gravar-colunas"><div>
+      <div ref={palco} className="gravar-palco">{g.fase === 'revisao' && g.url ? <video key="rev" src={g.url} controls autoPlay loop playsInline /> : g.fase === 'problema' ? <div className="gravar-sem"><Quadro projeto={pr} versao={v} t={m.inicio + 0.05} larg={larg} avisos={false} legendas={false} /></div> : <><video key="vivo" ref={vivo} muted playsInline className={cx(espelha && 'espelho')} />{guia === 'anterior' && ant?.url && <img className={cx('fantasma', espelha && 'espelho')} style={{ opacity: forca }} src={enderecoDaMidia(pr.id, ant.url)} alt="" />}{guia === 'desenho' && <span className="fantasma" style={{ opacity: forca }}><Quadro projeto={pr} versao={v} t={m.inicio + (g.fase === 'gravando' ? Math.min(g.tempo, c.duracao - 0.05) : 0.05)} larg={larg} avisos={false} legendas={false} /></span>}{fala && <p className="teleprompter">{fala.texto}</p>}{g.fase === 'contando' && <b className="contagem num" aria-live="assertive">{g.conta}</b>}</>}</div>
+      {g.fase === 'gravando' && <div className="gravar-tempo"><i style={{ width: `${Math.min(100, (g.tempo / limite) * 100)}%` }} />{c.falas.map((f) => <u key={f.id} style={{ left: `${(f.inicio / limite) * 100}%`, width: `${(f.duracao / limite) * 100}%` }} />)}</div>}
+      {g.fase !== 'revisao' && g.fase !== 'problema' && <Medidor nivel={g.nivel} />}
+      <div className="junto junto-quebra gravar-botoes">{g.fase === 'revisao' ? <><Botao tom="cheio" icone="certo" ocupado={oc} onClick={() => void guardar(g.arquivo!, true)}>{esperando.length ? 'Usar e gravar a próxima' : 'Usar esta tomada'}</Botao>{esperando.length > 0 && <Botao disabled={oc} onClick={() => void guardar(g.arquivo!, false)}>Usar e voltar</Botao>}<Botao tom="leve" icone="girar" disabled={oc} onClick={g.refazer}>Gravar de novo</Botao></> : g.fase === 'gravando' ? <><p className="num gravando"><i />{seg(g.tempo)} de {seg(limite)}</p><Botao tom="cheio" icone="parar" onClick={g.parar}>Parar</Botao></> : g.fase === 'problema' ? null : <Botao tom="agora" tam="g" icone="camera" disabled={g.fase !== 'pronto'} onClick={g.comecar}>{g.fase === 'abrindo' ? 'Abrindo a câmera…' : `Gravar ${seg(limite)}`}</Botao>}</div>
+      {g.problema && g.fase === 'problema' && <div className="aviso-caixa"><Icone nome="alerta" /><div><b>{g.problema.titulo}</b><p>{g.problema.texto}</p><div className="junto junto-quebra"><Botao tam="p" icone="camera" ocupado={oc} onClick={() => void escolherArquivos({ aceita: 'video/*', camera: true }).then(([f]) => f && guardar(f, true))}>Abrir a câmera do aparelho</Botao><Botao tam="p" icone="importar" onClick={() => { fecharJanela(); void importarParaCena(cenaId); }}>Importar</Botao><Botao tam="p" tom="leve" onClick={g.reabrir}>Tentar de novo</Botao></div></div></div>}
+    </div><div className="gravar-instrucoes">
+      {i > 0 && ant?.url && g.fase !== 'problema' && <p className="aviso-caixa"><Icone nome="olho" tam={18} />A imagem transparente é o último quadro da tomada anterior. Encaixe seu corpo e o objeto nela antes de gravar.</p>}
+      <ol className="passos">{d.movimentos.map((x, k) => <li key={k}>{x}</li>)}</ol><dl>{passos.filter(([, t]) => t).map(([n, t]) => <div key={n}><dt>{n}</dt><dd>{t}</dd></div>)}</dl>
+      {g.fase !== 'revisao' && g.fase !== 'problema' && <div className="grade-campos"><Segmentos visivel rotulo="Guia sobre a imagem" valor={guia} opcoes={[...(ant?.url ? [{ id: 'anterior' as const, nome: 'Último quadro' }] : []), { id: 'desenho' as const, nome: 'Desenho' }, { id: 'nada' as const, nome: 'Nenhum' }]} mudar={setGuia} />{guia !== 'nada' && <Deslizante rotulo="Transparência da guia" valor={forca} de={0.1} ate={0.8} mostrar={(x) => `${Math.round(x * 100)}%`} mudar={setForca} />}{cams.length > 1 ? <Selecao aria-label="Câmera" value={cam} onChange={(e) => setCam(e.target.value)}><option value="">Câmera {frente ? 'da frente' : 'de trás'}</option>{cams.map((x, k) => <option key={x.deviceId} value={x.deviceId}>{x.label || `Câmera ${k + 1}`}</option>)}</Selecao> : null}{cams.length > 1 && !cam && <Botao tam="p" icone="girar" onClick={() => setFrente(!frente)}>Virar a câmera</Botao>}</div>}
+      <Botao tam="p" icone="copiar" onClick={() => void copiarInstrucoes(pr, v, cenaId)}>Copiar instruções da cena</Botao>
+    </div></div>
+  </Dialogo>;
+}

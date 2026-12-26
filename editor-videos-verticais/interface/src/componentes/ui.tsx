@@ -1,0 +1,38 @@
+// Peças básicas da interface.
+import { type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes, useEffect, useId, useLayoutEffect, useRef } from 'react';
+import { loja, tirarAviso, usar } from '../nucleo/estado.ts';
+import { Icone, type IconeId } from './icones.tsx';
+
+type Cls = string | false | null | undefined;
+export const cx = (...c: Cls[]) => c.filter(Boolean).join(' ');
+
+interface PropBotao extends ButtonHTMLAttributes<HTMLButtonElement> { tom?: 'cheio' | 'linha' | 'leve' | 'agora' | 'perigo'; tam?: 'p' | 'm' | 'g'; icone?: IconeId; ocupado?: boolean }
+export function Botao({ tom = 'linha', tam = 'm', icone, ocupado, className, children, type = 'button', ...p }: PropBotao) { return <button type={type} className={cx('botao', `botao-${tom}`, `botao-${tam}`, className)} aria-busy={ocupado || undefined} disabled={ocupado || p.disabled} {...p}>{ocupado ? <span className="gira" aria-hidden="true" /> : icone && <Icone nome={icone} tam={tam === 'p' ? 17 : 20} />}{children && <span>{children}</span>}</button>; }
+export function BotaoIcone({ icone, rotulo, ativo, className, tam = 20, type = 'button', ...p }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'> & { icone: IconeId; rotulo: string; ativo?: boolean; tam?: number }) { return <button type={type} className={cx('icone', ativo && 'ativo', className)} aria-label={rotulo} title={rotulo} aria-pressed={ativo} {...p}><Icone nome={icone} tam={tam} /></button>; }
+
+export function Campo({ rotulo, dica, erro, children, lado }: { rotulo: ReactNode; dica?: ReactNode; erro?: ReactNode; lado?: ReactNode; children: (id: string, desc: string | undefined) => ReactNode }) { const id = useId(), d = `${id}-d`; return <div className="campo"><div className="campo-topo"><label htmlFor={id}>{rotulo}</label>{lado}</div>{children(id, dica || erro ? d : undefined)}{(erro || dica) && <p id={d} className={cx('dica', !!erro && 'dica-erro')}>{erro || dica}</p>}</div>; }
+export function Entrada({ className, ...p }: InputHTMLAttributes<HTMLInputElement>) { return <input className={cx('entrada', className)} {...p} />; }
+/** Área de texto que cresce com o conteúdo. */
+export function Area({ className, value, ...p }: TextareaHTMLAttributes<HTMLTextAreaElement>) { const r = useRef<HTMLTextAreaElement>(null); useLayoutEffect(() => { const e = r.current; if (!e) return; e.style.height = 'auto'; e.style.height = `${e.scrollHeight + 2}px`; }, [value]); return <textarea ref={r} className={cx('entrada', className)} value={value} {...p} />; }
+export function Selecao({ className, children, ...p }: SelectHTMLAttributes<HTMLSelectElement>) { return <span className={cx('selecao', className)}><select {...p}>{children}</select><Icone nome="baixo" tam={16} /></span>; }
+export function Interruptor({ rotulo, dica, ligado, mudar, desligado }: { rotulo: ReactNode; dica?: ReactNode; ligado: boolean; mudar: (v: boolean) => void; desligado?: boolean }) { return <label className={cx('interruptor', desligado && 'apagado')}><input type="checkbox" role="switch" checked={ligado} disabled={desligado} onChange={(e) => mudar(e.target.checked)} /><i aria-hidden="true" /><span>{rotulo}{dica && <small>{dica}</small>}</span></label>; }
+export function Deslizante({ rotulo, valor, de, ate, passo = 0.01, mostrar, mudar, soltar, desligado }: { rotulo: ReactNode; valor: number; de: number; ate: number; passo?: number; mostrar?: (v: number) => string; mudar: (v: number) => void; soltar?: () => void; desligado?: boolean }) { const id = useId(), k = ((valor - de) / (ate - de)) * 100; return <div className={cx('deslizante', desligado && 'apagado')}><div className="campo-topo"><label htmlFor={id}>{rotulo}</label><output htmlFor={id}>{mostrar ? mostrar(valor) : valor}</output></div><input id={id} type="range" min={de} max={ate} step={passo} value={valor} disabled={desligado} style={{ '--k': `${Math.max(0, Math.min(100, k))}%` } as React.CSSProperties} aria-valuetext={mostrar?.(valor)} onChange={(e) => mudar(+e.target.value)} onPointerUp={soltar} onKeyUp={soltar} /></div>; }
+export function Segmentos<T extends string>({ rotulo, opcoes, valor, mudar, visivel, desligado }: { rotulo: string; opcoes: { id: T; nome: ReactNode; dica?: string }[]; valor: T; mudar: (v: T) => void; visivel?: boolean; desligado?: boolean }) { const nome = useId(); return <fieldset className="segmentos" disabled={desligado}><legend className={visivel ? undefined : 'so-leitor'}>{rotulo}</legend><div>{opcoes.map((o) => <label key={o.id} title={o.dica}><input type="radio" name={nome} checked={valor === o.id} onChange={() => mudar(o.id)} /><span>{o.nome}</span></label>)}</div></fieldset>; }
+export function Progresso({ valor, rotulo }: { valor: number; rotulo: string }) { const v = Math.max(0, Math.min(1, valor)); return <div className="progresso" role="progressbar" aria-label={rotulo} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(v * 100)}><i style={{ transform: `scaleX(${v})` }} /></div>; }
+export function Etiqueta({ tom = 'neutro', children, icone }: { tom?: 'neutro' | 'alerta' | 'certo' | 'agora' | 'erro'; icone?: IconeId; children: ReactNode }) { return <span className={cx('etiqueta', `etiqueta-${tom}`)}>{icone && <Icone nome={icone} tam={15} />}{children}</span>; }
+
+/** Janela com foco preso, Esc e clique fora. */
+export function Dialogo({ titulo, fechar, children, largo, rodape, semFechar, className }: { titulo: ReactNode; fechar: () => void; children: ReactNode; largo?: boolean; rodape?: ReactNode; semFechar?: boolean; className?: string }) {
+  const r = useRef<HTMLDialogElement>(null), id = useId();
+  useEffect(() => { const d = r.current!; if (!d.open) d.showModal(); return () => { if (d.open) d.close(); }; }, []);
+  return <dialog ref={r} className={cx('dialogo', largo && 'dialogo-largo', className)} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); if (!semFechar) fechar(); }} onMouseDown={(e) => { if (e.target === r.current && !semFechar) fechar(); }}><div className="dialogo-corpo"><header><h2 id={id}>{titulo}</h2>{!semFechar && <BotaoIcone icone="fechar" rotulo="Fechar" onClick={fechar} />}</header><div className="dialogo-conteudo">{children}</div>{rodape && <footer>{rodape}</footer>}</div></dialog>;
+}
+export function Avisos() {
+  const l = usar((e) => e.avisos), r = useRef<HTMLDivElement>(null);
+  // os avisos ficam acima das janelas abertas
+  useEffect(() => { const e = r.current; if (!e || !('showPopover' in e)) return; if (e.matches(':popover-open')) e.hidePopover(); if (l.length) e.showPopover(); }, [l]);
+  return <div ref={r} className="avisos" popover="manual" role="status" aria-live="polite">{l.map((a) => <div key={a.id} className={cx('aviso', `aviso-${a.tipo}`)}><Icone nome={a.tipo === 'ok' ? 'certo' : 'alerta'} tam={18} /><p>{a.texto}</p>{a.acao && <button type="button" onClick={() => { a.acao!.fazer(); tirarAviso(a.id); }}>{a.acao.rotulo}</button>}<button type="button" className="aviso-x" aria-label="Dispensar aviso" onClick={() => tirarAviso(a.id)}><Icone nome="fechar" tam={15} /></button></div>)}</div>;
+}
+export const fecharJanela = () => loja.mudar({ janela: null });
+export const seg = (s: number, casas = 1) => `${(Math.round(s * 10 ** casas) / 10 ** casas).toFixed(casas).replace(/[.,]0+$/, '').replace('.', ',')} s`;
+export async function copiarTexto(t: string): Promise<boolean> { try { await navigator.clipboard.writeText(t); return true; } catch { const a = document.createElement('textarea'); a.value = t; a.style.position = 'fixed'; a.style.opacity = '0'; (document.querySelector('dialog[open]') ?? document.body).append(a); a.select(); const ok = document.execCommand('copy'); a.remove(); return ok; } }

@@ -13,7 +13,7 @@ const LIMITE = 3.9 * 1024 ** 3, CAMPOS = ['arquivo', 'proxy', 'audio', 'miniatur
 const LEIA = 'Cópia editável de um projeto de vídeo.\r\n\r\nPara abrir: no editor, vá em “Projetos”, escolha “Abrir cópia (.zip)” e selecione este arquivo.\r\nNão é preciso descompactar.\r\n';
 
 function arquivosDo(p: Projeto): string[] {
-  const s = new Set<string>(); for (const m of p.midias) for (const c of CAMPOS) if (m[c]) s.add(m[c]!);
+  const s = new Set<string>(); for (const m of p.midias) { for (const c of CAMPOS) if (m[c]) s.add(m[c]!); if (m.tira) s.add(m.tira.arquivo); }
   return [...s].filter((r) => { try { return fs.existsSync(dentro(pastaProjeto(p.id), r)); } catch { return false; } });
 }
 export function tamanhoDaCopia(id: string): number { return arquivosDo(lerProjeto(id)).reduce((a, r) => a + fs.statSync(path.join(pastaProjeto(id), r)).size, 0); }
@@ -53,7 +53,7 @@ export async function importarZip(fluxo: Readable): Promise<Projeto> {
     if (!json || !partes.length) throw new Falha(415, 'Este ZIP não tem um projeto do editor.');
     let p: Projeto; try { p = JSON.parse(Buffer.concat(partes).toString('utf8')) as Projeto; } catch { throw new Falha(415, 'O projeto dentro do ZIP está danificado.'); }
     if (p?.esquema !== 1 || !Array.isArray(p.versoes) || !Array.isArray(p.produtos) || !Array.isArray(p.midias) || !p.preferencias) throw new Falha(415, 'O projeto dentro do ZIP é de outra versão ou está incompleto.');
-    const midias = p.midias.filter((m) => m && typeof m.id === 'string' && ok(m.arquivo)).map((m): Midia => { const r = { ...m }; for (const c of CAMPOS) if (r[c] !== undefined && (!ok(r[c]) || !fs.existsSync(dentro(dir, r[c]!)))) { if (c === 'arquivo' || c === 'proxy' || c === 'audio') r.estado = 'erro', r.erro = 'O arquivo não veio na cópia.'; if (c !== 'arquivo') delete r[c]; } return r; });
+    const midias = p.midias.filter((m) => m && typeof m.id === 'string' && ok(m.arquivo)).map((m): Midia => { const r = { ...m }; for (const c of CAMPOS) if (r[c] !== undefined && (!ok(r[c]) || !fs.existsSync(dentro(dir, r[c]!)))) { if (c === 'arquivo' || c === 'proxy' || c === 'audio') r.estado = 'erro', r.erro = 'O arquivo não veio na cópia.'; if (c !== 'arquivo') delete r[c]; } if (r.tira && !(ok(r.tira.arquivo) && fs.existsSync(dentro(dir, r.tira.arquivo)))) delete r.tira; return r; });
     const novo = { ...p, id, nome: String(p.nome ?? '').slice(0, 120), midias, atualizadoEm: new Date().toISOString(), revisao: 1 };
     gravarAtomico(path.join(dir, 'projeto.json'), JSON.stringify(novo)); return novo;
   } catch (e) { for (const fd of abertos) fs.closeSync(fd); fs.rmSync(dir, { recursive: true, force: true }); throw e instanceof Falha ? e : new Falha(415, 'Não consegui abrir este ZIP. O arquivo pode estar incompleto.', (e as Error).message); }

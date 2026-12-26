@@ -11,7 +11,7 @@ import { DADOS, PRONTOS, PROJETOS, RAIZ, RECURSOS, TEMP, dentro, garantirPastas,
 import { caminhoFfmpeg } from './ffmpeg.ts';
 import { Fila, srtDaVersao } from './fila.ts';
 import { Rotas, type Pedido, anexo, corpoJson, json, servirArquivo } from './http.ts';
-import { importarMidia, lerMidia, midiaDeVoz, recortarMidia } from './midias.ts';
+import { importarMidia, lerMidia, midiaDeVoz, previaDoRecorte, recortarMidia } from './midias.ts';
 import { Falha, criarCopia, criarProjeto, excluirProjeto, lerProjeto, listarCopias, listarProjetos, pastaProjeto, restaurarCopia, salvarProjeto } from './projetos.ts';
 import type { PedidoRecorte } from './recorte.ts';
 import { cancelarInstalacao, catalogo, instalarPacote, motorDisponivel, removerPacote } from './vozes/instalar.ts';
@@ -52,11 +52,14 @@ export function rotas(fila: Fila): Rotas {
   r.em('POST', '/api/projetos/:id/copias/:arquivo/restaurar', (x) => restaurarCopia(pid(x), x.p.arquivo));
   r.em('POST', '/api/projetos/:id/midias', (x) => { lerProjeto(pid(x)); const q = x.url.searchParams, papel = q.get('papel'), origem = q.get('origem'); return importarMidia(pid(x), x.req, { nome: q.get('nome') ?? 'arquivo', papel: papel === 'musica' ? 'musica' : 'voz', origem: origem === 'gravada' ? 'gravada' : 'enviada', produtoId: q.get('produtoId') ?? undefined }); });
   r.em('GET', '/api/projetos/:id/midias/:mid', (x) => lerMidia(pid(x), x.p.mid));
-  r.em('POST', '/api/projetos/:id/midias/:mid/recorte', async (x) => recortarMidia(pid(x), x.p.mid, await corpoJson<PedidoRecorte>(x.req)));
+  r.em('POST', '/api/projetos/:id/midias/:mid/recorte', async (x) => {
+    const o = await corpoJson<PedidoRecorte>(x.req); if (!x.url.searchParams.has('previa')) return recortarMidia(pid(x), x.p.mid, { ...o, inteiro: false });
+    const q = await previaDoRecorte(pid(x), x.p.mid, o); x.res.writeHead(200, { 'content-type': 'image/png', 'content-length': q.png.length, 'cache-control': 'no-store', 'x-confianca': String(q.confianca), 'x-aviso': encodeURIComponent(q.aviso ?? '') }); x.res.end(q.png);
+  });
   r.em('POST', '/api/projetos/:id/voz', async (x) => {
     lerProjeto(pid(x)); const c = await corpoJson<{ texto?: string; voz?: string; velocidade?: number; tom?: number }>(x.req), texto = String(c.texto ?? '').trim().slice(0, 600); if (!texto) throw new Falha(400, 'Escreva a fala antes de gerar a voz.');
-    const lim = (n: unknown, a: number, b: number) => Math.max(a, Math.min(b, Number(n) || 1)), v = await sintetizarNeural(texto, String(c.voz ?? ''), lim(c.velocidade, 0.6, 1.6), lim(c.tom, 0.75, 1.35)).catch((e: Error) => { throw new Falha(503, e.message); });
-    return midiaDeVoz(pid(x), v.x, v.sr, texto);
+    const lim = (n: unknown, a: number, b: number) => Math.max(a, Math.min(b, Number(n) || 1)), fala = { texto, voz: String(c.voz ?? ''), velocidade: lim(c.velocidade, 0.6, 1.6), tom: lim(c.tom, 0.75, 1.35) }, v = await sintetizarNeural(texto, fala.voz, fala.velocidade, fala.tom).catch((e: Error) => { throw new Falha(503, e.message); });
+    return midiaDeVoz(pid(x), v.x, v.sr, fala);
   });
   r.em('GET', '/api/projetos/:id/arquivos/*caminho', (x) => servirArquivo(x, dentro(path.join(pastaProjeto(pid(x)), 'midias'), x.p.caminho.replace(/^midias\//, '')), { cache: 'private, max-age=31536000, immutable' }));
   r.em('GET', '/api/projetos/:id/zip', async (x) => { const p = lerProjeto(pid(x)); x.res.writeHead(200, { 'content-type': 'application/zip', 'content-disposition': anexo(`${nomeDeArquivo(p.nome, 'projeto')}.zip`), 'cache-control': 'no-store' }); await exportarZip(p.id, x.res); });

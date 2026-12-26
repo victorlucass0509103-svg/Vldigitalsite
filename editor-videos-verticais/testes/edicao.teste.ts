@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import * as E from '../motor/edicao.ts';
 import { criarExemplo } from '../motor/exemplo/caneca.ts';
-import { planoDeAudio } from '../motor/mixagem.ts';
+import { definirAudio, distribuirContinuo } from '../motor/edicao.ts';
+import { ganhoEm, planoDeAudio } from '../motor/mixagem.ts';
 import { falasNoTempo, montagem, tempoDoEfeito } from '../motor/tempo.ts';
-import type { Midia, Versao } from '../motor/tipos.ts';
+import type { Cena, Midia, Versao } from '../motor/tipos.ts';
 
 const vozes = Object.fromEntries([['1', 1.5], ['2', 1.98], ['3', 1.45], ['4', 1.15], ['5', 2.0]].map(([k, d]) => [k, { arquivo: `v${k}.flac`, duracao: d as number, envelope: [1] }]));
 const novo = () => { const p = criarExemplo(vozes); return { p, v: p.versoes[0] }; };
@@ -116,4 +117,23 @@ describe('cópia com outra duração', () => {
     expect(c.cenas[0].papel).toBe('gancho'); expect(c.cenas.at(-1)!.papel).toBe('desfecho'); expect(c.cenas.some((x) => x.papel === 'demonstração')).toBe(true);
   });
   it('também estica', () => { const { v } = novo(); expect(dur(E.copiarComDuracao(v, 26).versao)).toBeCloseTo(26, 1); });
+});
+
+describe('clipes com voz própria', () => {
+  const clipe = (duracao: number, extra: Partial<Midia> = {}): Midia => ({ id: 'clipe', tipo: 'video', nome: 'x.mp4', arquivo: 'midias/x.mp4', origem: 'enviada', estado: 'pronta', temAudio: true, duracao, ...extra });
+  const base = () => { const v = criarExemplo().versoes[0]; return { ...v, cenas: v.cenas.slice(0, 3).map((c, i): Cena => ({ ...c, duracao: [6, 7, 6][i], falas: [{ ...v.cenas[0].falas[0], id: `fala-c${i}`, inicio: 1, origem: 'sem-voz', midiaId: undefined }], visual: { tipo: 'aguardando', acao: 'c-acao', cenario: 'cozinha', params: {}, motivo: 'x' } })) }; };
+  it('vídeo contínuo de 19 s vira 6, 7 e 6 s, com a voz e as legendas no lugar', () => {
+    const v = base(), r = distribuirContinuo(v, clipe(19, { trechosFala: [[1, 3], [8, 10], [14.5, 16]] }), v.cenas.map((c) => c.id)).versao;
+    expect(r.cenas.map((c) => c.duracao)).toEqual([6, 7, 6]); expect(r.cenas.map((c) => c.visual.tipo === 'clipe' && c.visual.de)).toEqual([0, 6, 13]);
+    expect(r.cenas[1].falas[0]).toMatchObject({ origem: 'clipe', inicio: 2, duracao: 2 }); expect(r.cenas[2].falas[0].inicio).toBeCloseTo(1.5); expect(montagem(r).duracao).toBeCloseTo(19);
+  });
+  it('vídeo contínuo mais curto é dividido na mesma proporção', () => { const v = base(), r = distribuirContinuo(v, clipe(9.5), v.cenas.map((c) => c.id)); expect(montagem(r.versao).duracao).toBeCloseTo(9.5, 1); expect(r.aviso).toContain('proporção'); });
+  it('regravar uma fala do clipe cala só aquele trecho e não mexe no resto', () => {
+    let v = base(); v = distribuirContinuo(v, clipe(19, { trechosFala: [[1, 3], [8, 10], [14.5, 16]] }), v.cenas.map((c) => c.id)).versao;
+    const c0 = { ...v.cenas[0], falas: [v.cenas[0].falas[0], { ...v.cenas[0].falas[0], id: 'f2', inicio: 4, duracao: 1 }] }; v = { ...v, cenas: [c0, ...v.cenas.slice(1)] };
+    const voz: Midia = { id: 'nova', tipo: 'audio', nome: 'v', arquivo: 'midias/v.wav', audio: 'midias/v.wav', origem: 'gravada', estado: 'pronta', duracao: 1.6, falaDe: 0, falaAte: 1.6 }, r = definirAudio(v, c0.falas[0].id, voz, 'gravada').versao;
+    expect(r.cenas[0].falas[1]).toEqual(c0.falas[1]); expect(r.cenas[0].duracao).toBe(6);
+    const pr = { ...criarExemplo(), midias: [clipe(19), voz], versoes: [r] }, ev = planoDeAudio(pr, r).eventos.filter((e) => e.trilha === 'voz'), cl = ev.find((e) => e.fonte.id === 'clipe' && e.em === 0)!;
+    expect(ganhoEm(cl, 0.5)).toBeGreaterThan(0.9); expect(ganhoEm(cl, 1.5)).toBe(0); expect(ganhoEm(cl, 4.5)).toBeGreaterThan(0.9); expect(ev.some((e) => e.fonte.id === 'nova' && Math.abs(e.em - 1) < 1e-6)).toBe(true);
+  });
 });

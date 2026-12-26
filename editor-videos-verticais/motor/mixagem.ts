@@ -1,5 +1,5 @@
 // O plano de áudio diz o que toca, quando e com que volume. A prévia agenda este plano; a exportação soma este plano.
-import type { Projeto, TrilhaId, Versao } from './tipos.ts';
+import type { Cena, Projeto, TrilhaId, Versao } from './tipos.ts';
 import { limitar1 } from './audio.ts';
 import { mapaMidias } from './quadro-midias.ts';
 import { montagem, tempoDoEfeito } from './tempo.ts';
@@ -34,6 +34,18 @@ export function ganhoEm(e: EventoAudio, t: number): number {
   return g;
 }
 
+/** O som do clipe se cala só enquanto toca uma fala regravada por cima dele. */
+function calar(c: Cena, g: number, d: number): [number, number][] {
+  const pontos: [number, number][] = [[0, g]], R = 0.05;
+  for (const f of [...c.falas].sort((a, b) => a.inicio - b.inicio)) {
+    if (f.origem === 'clipe' || !f.midiaId || f.inicio >= d) continue;
+    const a = Math.max(0, f.inicio - 0.04), b = Math.min(d, f.inicio + f.duracao + CAUDA_VOZ), u = pontos[pontos.length - 1];
+    if (pontos.length > 1 && a - u[0] < R * 2) pontos.splice(-2, 2); else if (a > 0) pontos.push([Math.max(0, a - R), g], [a, 0]); else pontos[0] = [0, 0];
+    pontos.push([b, 0], [b + R, g]);
+  }
+  return pontos;
+}
+
 export function planoDeAudio(pr: Projeto, v: Versao): PlanoAudio {
   const { cenas, duracao } = montagem(v), ms = mapaMidias(pr.midias), eventos: EventoAudio[] = [];
   const vol = (t: TrilhaId) => (v.trilhas[t].mudo ? 0 : v.trilhas[t].volume);
@@ -45,7 +57,7 @@ export function planoDeAudio(pr: Projeto, v: Versao): PlanoAudio {
       const m = ms.get(cena.visual.midiaId), g = cena.visual.volume * vol('voz');
       if (m?.temAudio && g > 0) {
         const d = Math.min(cena.duracao, Math.max(0, (m.duracao ?? cena.duracao) - cena.visual.de));
-        eventos.push({ fonte: { tipo: 'midia', id: m.id }, trilha: 'voz', em: c.inicio, corteDe: cena.visual.de, duracao: d, laco: false, pontos: [[0, g]], entrada: 0.012, saida: 0.012 });
+        eventos.push({ fonte: { tipo: 'midia', id: m.id }, trilha: 'voz', em: c.inicio, corteDe: cena.visual.de, duracao: d, laco: false, pontos: calar(cena, g, d), entrada: 0.012, saida: 0.012 });
         falas.push([c.inicio, c.inicio + d]);
       }
     }

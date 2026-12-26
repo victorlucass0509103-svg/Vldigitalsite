@@ -173,7 +173,9 @@ function tamanhoFoto(q: Quadro, a: Aparencia) { const alvo = ALTURA_FOTO[q.produ
 export function pontosDoProduto(q: Quadro, c: Colocado, a: Aparencia): PontosProduto {
   let r: PontosProduto;
   if (a.tipo === 'peca') r = PECAS_DESENHO[a.peca!].pontos(c.e);
-  else { const { w, h } = a.tipo === 'foto' ? tamanhoFoto(q, a) : { w: 250, h: 270 }, m = p(w * 0.42, -h * 0.55); r = { topo: p(0, -h), base: p(0, 0), esq: p(-w / 2 + 8, -h * 0.5), dir: p(w / 2 - 8, -h * 0.5), centro: p(0, -h / 2), acao: { abrir: m, inclinar: m, subir: m, girar: m, ligar: m, encaixar: m, guardar: m, apertar: m, mostrar: m }, larg: w, alto: h }; }
+  else { const { w, h } = a.tipo === 'foto' ? tamanhoFoto(q, a) : { w: 250, h: 270 }, m = p(w * 0.42, -h * 0.55); r = { topo: p(0, -h), base: p(0, 0), esq: p(-w / 2 + 8, -h * 0.5), dir: p(w / 2 - 8, -h * 0.5), centro: p(0, -h / 2), acao: { abrir: m, inclinar: m, subir: m, girar: m, ligar: m, encaixar: m, guardar: m, apertar: m, mostrar: m }, larg: w, alto: h };
+    // a pessoa marcou na foto onde fica cada detalhe
+    if (a.tipo === 'foto') for (const f of q.produto?.funcoes ?? []) { const o = f.demonstracao.ponto; if (o) r.acao[f.mecanismo] = p((o.x - 0.5) * w, (o.y - 1) * h); } }
   const T = (v: P) => { const g = girar(p(v.x * c.escala, v.y * c.escala), c.giro ?? 0); return p(c.x + g.x, c.y + g.y); };
   return { topo: T(r.topo), base: T(r.base), esq: T(r.esq), dir: T(r.dir), centro: T(r.centro), assento: r.assento && T(r.assento), larg: r.larg * c.escala, alto: r.alto * c.escala, acao: Object.fromEntries(Object.entries(r.acao).map(([k, v]) => [k, T(v)])) };
 }

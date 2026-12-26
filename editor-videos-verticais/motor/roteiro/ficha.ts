@@ -58,7 +58,7 @@ export function criarProduto(b: Partial<Bruto> & { nome: string }, pedido: strin
   const ws = b.nome.split(' '), cab = ws[0] ?? '', n = normal(b.nome);
   const curto = GENERICO.test(cab) && ws[1] === 'de' ? ws.slice(0, 3).join(' ') : cab;
   const cat = CATEGORIAS.find((c) => c.quando.test(n)) ?? GERAL, plural = b.plural ?? false;
-  const p: Produto = { id: novoId('pr'), nome: b.nome, curto, genero: b.genero ?? generoDe(curto || 'produto'), plural, porte: cat.porte, categoria: cat.id, pedido, fatos: [], funcoes: [], ideias: [], tom: '', midias: midias.map((m) => m.id), peca: cat.peca, pontos: [] };
+  const p: Produto = { id: novoId('pr'), nome: b.nome, curto, genero: b.genero ?? generoDe(curto || 'produto'), plural, porte: cat.porte, categoria: cat.id, pedido, fatos: [], funcoes: [], ideias: [], tom: '', midias: midias.map((m) => m.id), peca: cat.peca };
   const fato = (t: string) => { const x = maiuscula(t.replace(/\s+/g, ' ').replace(/[.,;]+$/, '').trim()); if (x && !p.fatos.some((f) => normal(f.texto) === normal(x))) p.fatos.push({ id: novoId('ft'), texto: x }); };
   const e = plural ? 'São' : 'É';
   ws.forEach((w, i) => { if (i && ADJETIVO.test(w)) fato(`${e} ${w}`); });

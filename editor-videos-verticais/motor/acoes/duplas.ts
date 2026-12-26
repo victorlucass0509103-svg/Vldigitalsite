@@ -223,7 +223,7 @@ const radial: AcaoDef = {
     if (!so && m1 === 'abrir' && P.ap.peca === 'suporte-celular') e = { ...e, encaixa: t < s2 ? 0 : 1 };
     const pos = p(540, (P.grande ? 1380 : 1230) + Math.sin(t * 2.2) * 7), c = colocar(P, e, pos, so ? Math.sin(t * 1.6) * 0.03 : 0, Math.max(0.01, P.escProduto * z)), ps = pontos(P, c);
     if (k > 0.02) produto(P, c, 1);
-    const pt = q.produto?.pontos ?? [], alvo1 = ps.acao[m1] ?? ps.centro, alvo2 = f2 ? ps.acao[m2] ?? ps.centro : p(ps.centro.x, ps.centro.y + 40), um = t < s2 || !f2, alvo = um ? alvo1 : alvo2, ent = um ? s1 : s2, dirX = alvo.x < 540 ? -1 : 1; void pt;
+    const alvo1 = ps.acao[m1] ?? ps.centro, alvo2 = f2 ? ps.acao[m2] ?? ps.centro : p(ps.centro.x, ps.centro.y + 40), um = t < s2 || !f2, alvo = um ? alvo1 : alvo2, ent = um ? s1 : s2, dirX = alvo.x < 540 ? -1 : 1;
     const orig = p(alvo.x + dirX * 380, alvo.y - 230), kk = faixa(t, ent, ent + 0.26, passa), pul = Math.sin((t - ent) * 7) * 10 * faixa(t, ent + 0.26, ent + 0.4), of = p(limitar(orig.x, 110, 970), orig.y);
     if (t > ent) { const an = Math.atan2(alvo.y - of.y, alvo.x - of.x), pt2: P = p(alvo.x - Math.cos(an) * (26 - pul), alvo.y - Math.sin(an) * (26 - pul)); ctx.lineWidth = 9; ctx.strokeStyle = tr.contorno; elipse(ctx, alvo.x, alvo.y, 34 * kk, 34 * kk); ctx.stroke(); ctx.lineWidth = 5; ctx.strokeStyle = '#ffffff'; ctx.stroke(); seta(ctx, tr, p(of.x + Math.cos(an) * pul, of.y + Math.sin(an) * pul), pt2, kk, '#ffffff'); }
     void clarear; void escurecer;

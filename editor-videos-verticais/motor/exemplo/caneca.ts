@@ -33,7 +33,7 @@ export function criarExemplo(vozes?: Record<string, VozDoExemplo>): Projeto {
       { id: 'funcao-2', texto: 'muda a inclinação', mecanismo: 'inclinar', demonstracao: { tipo: 'peca', peca: 'suporte-celular' } },
     ],
     ideias: [{ id: 'ideia-1', texto: 'O celular está apoiado numa caneca e alguém resolve pegar o café' }],
-    tom: 'humor de família', midias: [], peca: 'suporte-celular', pontos: [],
+    tom: 'humor de família', midias: [], peca: 'suporte-celular',
   };
 
   const cenas: Cena[] = [

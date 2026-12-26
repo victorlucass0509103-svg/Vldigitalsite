@@ -2,7 +2,7 @@
 import { createCanvas, loadImage } from '@napi-rs/canvas';
 import fs from 'node:fs';
 
-export interface PedidoRecorte { tolerancia?: number; furos?: boolean; tracos?: { tipo: 'apagar' | 'manter'; r: number; pontos: [number, number][] }[] }
+export interface PedidoRecorte { tolerancia?: number; furos?: boolean; /** Devolve a foto inteira com o fundo transparente, sem cortar as sobras (prévia do pincel). */ inteiro?: boolean; tracos?: { tipo: 'apagar' | 'manter'; r: number; pontos: [number, number][] }[] }
 export interface ResultadoRecorte { png: Buffer; largura: number; altura: number; confianca: number; aviso?: string }
 
 const lab = (r: number, g: number, b: number): [number, number, number] => {
@@ -47,6 +47,7 @@ export async function recortar(origem: string | Buffer, o: PedidoRecorte = {}): 
   for (const t of o.tracos ?? []) for (const [px, py] of t.pontos) { const cx = px * W, cy = py * H, r = Math.max(1, t.r * Math.max(W, H)); for (let y = Math.max(0, Math.floor(cy - r)); y <= Math.min(H - 1, cy + r); y++) for (let i = Math.max(0, Math.floor(cx - r)); i <= Math.min(W - 1, cx + r); i++) { const q = Math.hypot(i - cx, y - cy); if (q > r) continue; const v = Math.min(1, (r - q) / 2.5), j = y * W + i; alfa[j] = t.tipo === 'apagar' ? Math.min(alfa[j], 1 - v) : Math.max(alfa[j], v); } }
   let x0 = W, y0 = H, x1 = -1, y1 = -1; for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) if (alfa[y * W + i] > 0.08) { if (i < x0) x0 = i; if (i > x1) x1 = i; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   if (x1 < 0) { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; confianca = 0; aviso = 'Não sobrou nada no recorte. Diminua a tolerância ou marque o objeto com o pincel “Manter”.'; }
+  if (o.inteiro) { x0 = 0; y0 = 0; x1 = W - 1; y1 = H - 1; }
   for (let i = 0; i < N; i++) d[i * 4 + 3] = Math.round(alfa[i] * 255);
   x.putImageData(dados, 0, 0);
   const w = x1 - x0 + 1, h = y1 - y0 + 1, s = createCanvas(w, h); s.getContext('2d').drawImage(c, x0, y0, w, h, 0, 0, w, h);

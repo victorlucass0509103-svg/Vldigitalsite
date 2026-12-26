@@ -75,7 +75,9 @@ async function video(pid: string, dir: string, m: Midia, alvo: string, info: Awa
   const mini = `${m.id}-mini.jpg`, ult = `${m.id}-fim.jpg`;
   await rodar(['-v', 'error', '-y', '-ss', String(Math.min(0.1, dur / 3)), '-i', path.join(dir, px), '-frames:v', '1', '-vf', 'scale=-2:480', path.join(dir, mini)]).fim;
   await rodar(['-v', 'error', '-y', '-sseof', '-0.2', '-i', path.join(dir, px), '-update', '1', '-q:v', '3', path.join(dir, ult)]).fim;
-  return { ...r, miniatura: `midias/${mini}`, ultimoQuadro: fs.existsSync(path.join(dir, ult)) ? `midias/${ult}` : undefined };
+  const n = Math.max(1, Math.min(60, Math.ceil(dur))), passo = dur / n, tira = `${m.id}-tira.jpg`;
+  await rodar(['-v', 'error', '-y', '-i', path.join(dir, px), '-vf', `fps=${1 / passo}:start_time=0:round=down,scale=108:192:force_original_aspect_ratio=increase,crop=108:192,tile=${n}x1`, '-frames:v', '1', '-q:v', '4', path.join(dir, tira)]).fim.catch(() => null);
+  return { ...r, ...(fs.existsSync(path.join(dir, tira)) ? { tira: { arquivo: `midias/${tira}`, quadros: n, passo } } : {}), miniatura: `midias/${mini}`, ultimoQuadro: fs.existsSync(path.join(dir, ult)) ? `midias/${ult}` : undefined };
 }
 async function audio(dir: string, m: Midia, alvo: string, papel: 'voz' | 'musica'): Promise<Midia> {
   const w = `${m.id}-som.wav`;
@@ -84,10 +86,13 @@ async function audio(dir: string, m: Midia, alvo: string, papel: 'voz' | 'musica
   return { ...m, tipo: 'audio', audio: `midias/${w}`, temAudio: true, duracao: v.duracao, envelope: v.envelope, falaDe: v.falaDe, falaAte: v.falaAte, estado: 'pronta', progresso: 1 };
 }
 
-export async function midiaDeVoz(pid: string, x: Float32Array, sr: number, texto: string): Promise<Midia> {
+export async function midiaDeVoz(pid: string, x: Float32Array, sr: number, fala: NonNullable<Midia['fala']>): Promise<Midia> {
+  const { texto } = fala;
   const dir = path.join(pastaProjeto(pid), 'midias'); fs.mkdirSync(dir, { recursive: true }); const id = novoId('m'), f = `${id}-som.wav`, v = await vozDeAmostras(x, sr, path.join(dir, f));
-  return registrar(pid, { id, tipo: 'audio', nome: `Voz: ${texto.slice(0, 60)}`, arquivo: `midias/${f}`, audio: `midias/${f}`, temAudio: true, duracao: v.duracao, envelope: v.envelope, falaDe: v.falaDe, falaAte: v.falaAte, origem: 'sintese', estado: 'pronta', progresso: 1 });
+  return registrar(pid, { id, tipo: 'audio', nome: `Voz: ${texto.slice(0, 60)}`, arquivo: `midias/${f}`, audio: `midias/${f}`, temAudio: true, duracao: v.duracao, envelope: v.envelope, falaDe: v.falaDe, falaAte: v.falaAte, fala, origem: 'sintese', estado: 'pronta', progresso: 1 });
 }
+/** Só mostra como ficaria; não grava nada no projeto. */
+export async function previaDoRecorte(pid: string, id: string, o: PedidoRecorte) { const m = lerMidia(pid, id); if (m.tipo !== 'imagem') throw new Falha(400, 'O recorte funciona com fotos.'); return recortar(dentro(pastaProjeto(pid), m.proxy ?? m.arquivo), { ...o, inteiro: true }); }
 export async function recortarMidia(pid: string, id: string, o: PedidoRecorte): Promise<{ midia: Midia; confianca: number; aviso?: string }> {
   const m = lerMidia(pid, id); if (m.tipo !== 'imagem') throw new Falha(400, 'O recorte funciona com fotos.');
   const dir = path.join(pastaProjeto(pid), 'midias'), r = await recortar(dentro(pastaProjeto(pid), m.proxy ?? m.arquivo), o), novo = novoId('m'), f = `${novo}.png`; fs.writeFileSync(path.join(dir, f), r.png);

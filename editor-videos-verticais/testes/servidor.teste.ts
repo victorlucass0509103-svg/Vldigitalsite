@@ -75,7 +75,7 @@ describe('mídias enviadas', () => {
     const dur = [6, 7, 6], fontes = ['25', '30000/1001', '60'];
     dur.forEach((d, i) => ff('-f', 'lavfi', '-i', `testsrc2=size=${i ? '270x480' : '480x270'}:rate=${fontes[i]}:duration=${d}`, '-f', 'lavfi', '-i', `sine=frequency=${200 + i * 90}:duration=${d}`, '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest', novo(`Tomada ${i + 1}.mp4`)));
     const ms = await Promise.all(dur.map((_, i) => c.enviar(id, novo(`Tomada ${i + 1}.mp4`))));
-    ms.forEach((m, i) => { expect(m.estado, m.erro).toBe('pronta'); expect(m).toMatchObject({ tipo: 'video', temAudio: true, nome: `Tomada ${i + 1}.mp4` }); expect(Math.abs(m.duracao! - dur[i])).toBeLessThan(0.05); expect(m.envelope!.length).toBeGreaterThan(dur[i] * 29); expect(m.ultimoQuadro).toMatch(/\.jpg$/); });
+    ms.forEach((m, i) => { expect(m.estado, m.erro).toBe('pronta'); expect(m).toMatchObject({ tipo: 'video', temAudio: true, nome: `Tomada ${i + 1}.mp4` }); expect(Math.abs(m.duracao! - dur[i])).toBeLessThan(0.05); expect(m.envelope!.length).toBeGreaterThan(dur[i] * 29); expect(m.ultimoQuadro).toMatch(/\.jpg$/); expect(m.tira).toMatchObject({ quadros: dur[i], arquivo: expect.stringMatching(/tira\.jpg$/) }); });
     const px = await c.pedir<Buffer>('GET', `/api/projetos/${id}/arquivos/${ms[0].proxy}`); expect(px.cab.get('content-type')).toBe('video/mp4');
     const r = await fetch(`${c.base}/api/projetos/${id}/arquivos/${ms[0].proxy}`, { headers: { range: 'bytes=0-99' } }); expect(r.status).toBe(206); expect((await r.arrayBuffer()).byteLength).toBe(100); expect(r.headers.get('content-range')).toBe(`bytes 0-99/${px.corpo.length}`);
   }, 40000);

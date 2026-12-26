@@ -40,7 +40,11 @@ export interface Midia {
   trechosFala?: [number, number][];
   /** Imagem do último quadro: guia para a próxima tomada. */
   ultimoQuadro?: string;
+  /** Fileira de miniaturas do clipe, uma a cada `passo` segundos. */
+  tira?: { arquivo: string; quadros: number; passo: number };
   aviso?: string;
+  /** Texto e voz que geraram este áudio: evita gerar a mesma fala duas vezes. */
+  fala?: { texto: string; voz: string; velocidade: number; tom: number };
   origem: OrigemMidia;
   produtoId?: string;
   estado: 'pronta' | 'processando' | 'erro';
@@ -56,6 +60,8 @@ export interface Demonstracao {
   midiaId?: string;
   /** Peça animada (simulação ilustrada) usada na demonstração. */
   peca?: string;
+  /** Onde o detalhe fica na foto do produto (0 a 1, a partir do canto superior esquerdo). */
+  ponto?: { x: number; y: number };
 }
 
 export interface Funcao {
@@ -67,8 +73,6 @@ export interface Funcao {
 }
 
 export interface ItemTexto { id: string; texto: string }
-
-export interface PontoDetalhe { id: string; rotulo: string; midiaId: string; x: number; y: number }
 
 export interface Produto {
   id: string;
@@ -91,7 +95,6 @@ export interface Produto {
   midias: string[];
   recorteId?: string;
   peca?: string;
-  pontos: PontoDetalhe[];
 }
 
 export interface VozEscolhida {
@@ -256,4 +259,6 @@ export interface Projeto {
   versoes: Versao[];
   versaoAberta: string | null;
   preferencias: Preferencias;
+  /** Texto do campo “O que deve acontecer no vídeo?”. */
+  pedido?: string;
 }
