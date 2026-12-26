@@ -72,7 +72,8 @@ function wrap(c, words, max) {
   for (const x of words) { const q = c.measureText(x.t).width; if (w && w + sp + q > max) { lines.push([]); w = 0; } x.w = q; lines.at(-1).push(x); w += (w ? sp : 0) + q; }
   return lines;
 }
-function drawText(c, words, vis, size, cy, max) {
+function drawText(c, words, vis, size, cy, max, tilt = 0) {
+  if (tilt) { c.save(); c.translate(540, cy); c.rotate(tilt); c.translate(-540, -cy); drawText(c, words, vis, size, cy, max); c.restore(); return; }
   c.font = `700 ${size}px "${vis.font}", sans-serif`; c.textBaseline = 'middle'; c.textAlign = 'left'; c.lineJoin = 'round';
   let lines = wrap(c, words, max);
   while (size > 40 && (lines.length > 4 || words.some(x => x.w > max))) { size -= 4; c.font = `700 ${size}px "${vis.font}", sans-serif`; lines = wrap(c, words, max); }
@@ -95,7 +96,9 @@ function drawFrame(c, t, r) {
   if (!tl.scenes.length) return;
   let i = tl.scenes.findIndex(s => t < s.end); if (i < 0) i = tl.scenes.length - 1;
   const s = tl.scenes[i], p = clamp((t - s.start) / Math.max(.1, s.end - s.start), 0, 1);
-  const own = s.media && r.media[s.media], prod = own || r.prods[i % Math.max(1, r.prods.length)], ly = layoutOf(s, !!r.char, !!prod);
+  let ly = 'texto';
+  if (r.anim) drawStage(c, t, s, i, r); else {
+  const own = s.media && r.media[s.media], prod = own || r.prods[i % Math.max(1, r.prods.length)]; ly = layoutOf(s, !!r.char, !!prod);
   const z = vis.motion === 'zoom' ? 1.02 + p * .13 : vis.motion === 'suave' ? 1.02 + p * .05 : vis.motion === 'deslizar' ? 1.12 : 1, dx = vis.motion === 'deslizar' ? (p - .5) * 90 * (i % 2 ? -1 : 1) : 0;
   const main = own || (ly === 'personagem' ? r.char : ly === 'texto' ? null : prod);
   if (main) cover(c, main, 0, 0, W, H, z, dx);
@@ -105,17 +108,18 @@ function drawFrame(c, t, r) {
     const R = 165, x = 235, y = 1375; c.save(); c.beginPath(); c.arc(x, y, R + 10, 0, 7); c.fillStyle = r.charColor; c.fill(); c.beginPath(); c.arc(x, y, R, 0, 7); c.clip();
     cover(c, r.char, x - R, y - R, 2 * R, 2 * R * 1.35, 1.25); c.restore();
   }
+  }
   if (r.price && (s.type === 'oferta' || s.type === 'cta')) {
-    c.font = `700 84px "${vis.font}", sans-serif`; const w = c.measureText(r.price).width + 80; c.save(); c.translate(540 - 20, 330); c.rotate(-.035); const k = 1 + Math.max(0, .25 - p) * .5; c.scale(k, k);
+    c.font = `700 84px "${vis.font}", sans-serif`; const w = c.measureText(r.price).width + 80; c.save(); c.translate(540 - 20, r.anim ? 365 : 330); c.rotate(-.035); const k = 1 + Math.max(0, .25 - p) * .5; c.scale(k, k);
     c.fillStyle = vis.hi; c.beginPath(); c.roundRect(-w / 2, -75, w, 150, 26); c.fill(); c.fillStyle = '#111'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(r.price, 0, 4); c.restore();
   }
   const up = x => vis.upper === 'sim' ? x.toUpperCase() : x;
-  if (s.text) drawText(c, toks(up(s.text)).map(x => ({ t: x, on: false })), vis, Math.round(num(vis.size) * 1.12), s.type === 'cta' || s.type === 'oferta' ? 560 : 235, 860);
+  if (s.text) drawText(c, toks(up(s.text)).map(x => ({ t: x, on: !!r.anim })), vis, Math.round(num(vis.size) * 1.12), !r.anim && (s.type === 'cta' || s.type === 'oferta') ? 560 : r.anim && r.price && (s.type === 'cta' || s.type === 'oferta') ? 185 : 235, 860, r.anim ? -.045 : 0);
   if (s.words.length) { // 4 palavras por vez, com destaque na palavra falada
     let a = s.words.findIndex(w => t < w.end); if (a < 0) a = s.words.length - 1; const g = Math.floor(a / 4) * 4;
-    drawText(c, s.words.slice(g, g + 4).map((w, j) => ({ t: up(w.text), on: g + j === a })), vis, clamp(num(vis.size) || 76, 40, 130), Math.min(H * clamp(num(vis.pos) || 62, 15, 75) / 100, ly === 'dividida' && r.char ? 1050 : H), 860);
+    drawText(c, s.words.slice(g, g + 4).map((w, j) => ({ t: up(w.text), on: g + j === a })), vis, clamp(num(vis.size) || 76, 40, 130), Math.min(H * clamp(num(vis.pos) || 62, 15, 76) / 100, ly === 'dividida' && r.char ? 1050 : H), 860);
   }
-  if (s.type === 'cta') { const y = 1590 + Math.abs(Math.sin(t * 5)) * 26, x = 235; if (ly !== 'dividida') { c.fillStyle = vis.hi; c.strokeStyle = 'rgba(0,0,0,.8)'; c.lineWidth = 10; c.beginPath(); c.moveTo(x - 28, y - 110); c.lineTo(x + 28, y - 110); c.lineTo(x + 28, y - 30); c.lineTo(x + 70, y - 30); c.lineTo(x, y + 45); c.lineTo(x - 70, y - 30); c.lineTo(x - 28, y - 30); c.closePath(); c.stroke(); c.fill(); } }
+  if (s.type === 'cta' && !r.anim) { const y = 1590 + Math.abs(Math.sin(t * 5)) * 26, x = 235; if (ly !== 'dividida') { c.fillStyle = vis.hi; c.strokeStyle = 'rgba(0,0,0,.8)'; c.lineWidth = 10; c.beginPath(); c.moveTo(x - 28, y - 110); c.lineTo(x + 28, y - 110); c.lineTo(x + 28, y - 30); c.lineTo(x + 70, y - 30); c.lineTo(x, y + 45); c.lineTo(x - 70, y - 30); c.lineTo(x - 28, y - 30); c.closePath(); c.stroke(); c.fill(); } }
   const q = (t - s.start) / .16; if (i && q < 1) { c.fillStyle = '#fff'; c.globalAlpha = (1 - q) * .35; c.fillRect(0, 0, W, H); c.globalAlpha = 1; }
   if (r.safe) { c.fillStyle = 'rgba(216,50,47,.3)'; c.fillRect(0, 1550, W, 370); c.fillRect(940, 700, 140, 850); c.fillRect(0, 0, W, 130); }
 }
