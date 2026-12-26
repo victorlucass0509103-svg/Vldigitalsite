@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Estúdio TikTok Shop</title>
+<meta name="claude:search" content="Estúdio para criar vídeos verticais de venda para o TikTok Shop. A pessoa cadastra produtos, escolhe personagem, narração, roteiro e visual editáveis, gera o texto com Claude e a voz com ElevenLabs, vê a prévia num celular, exporta o vídeo e organiza a fila de postagem. Interface branca com amarelo.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Manrope:wght@400;600;700;800&family=Playfair+Display:wght@700&family=Poppins:wght@700&family=Space+Grotesk:wght@700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#f3f4f2);--mut:light-dark(#59626b,#a9b1b8);--line:light-dark(#dcdfe2,#2f373f);--soft:light-dark(#f4f4f1,#1a2026);--y:#ffd84a;--red:light-dark(#b3261e,#ff9c94)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--y);color:#101418;padding:18px max(4vw,16px) 0}
+header div,main{max-width:1240px;margin:auto}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.05;margin:0;font-weight:800}h2{font-size:24px;line-height:1.15;margin:0;font-weight:800}h3{font-size:17px;margin:0;line-height:1.3}
+p{margin:0}small,.mut{color:var(--mut);font-size:14px}header p{font-size:14px;margin-top:4px}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:14px;scrollbar-width:none}
+nav a{flex:none;color:#101418;text-decoration:none;padding:11px 15px;font-weight:700;border-radius:10px 10px 0 0}nav a[aria-current]{background:var(--bg);color:var(--ink)}
+main{padding:24px max(4vw,16px) 64px}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn{font:700 15px/1.2 Manrope,sans-serif;min-height:44px;padding:10px 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:hover,.btn:hover{border-color:var(--ink)}button:disabled{opacity:.5;cursor:default}.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}.yel{background:var(--y);color:#101418;border-color:var(--y)}.bad{color:var(--red)}
+:focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
+input,select,textarea{font:16px/1.45 Manrope,sans-serif;width:100%;min-height:44px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}textarea{min-height:88px;resize:vertical}input[type=color]{padding:4px}input[type=checkbox]{width:20px;min-height:20px;flex:none}
+label{display:block;font-weight:700;font-size:14px}label>input,label>select,label>textarea{margin-top:5px;font-weight:400}label small{display:block;font-weight:400;margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px}
+.item{background:var(--soft);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}.item>div{padding:14px;display:grid;gap:8px;flex:1;align-content:start}.item .row{margin-top:auto}
+.pic{height:190px;padding:0!important;display:grid!important;place-items:center!important;align-content:center!important;flex:none!important;color:#fff;font:800 52px Manrope;overflow:hidden}.pic img,.pic video{width:100%;height:190px;object-fit:cover;object-position:50% 20%}
+.rank{display:grid;gap:10px}.prod{display:grid;grid-template-columns:76px minmax(0,1fr) minmax(0,220px) auto;gap:16px;align-items:center;background:var(--soft);border-radius:14px;padding:12px 16px}.sc{font-size:38px;font-weight:800;line-height:1;text-align:center}.sc small{display:block;font-weight:600}
+.bar{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;font-size:13px;align-items:center}.bar i{height:7px;border-radius:4px;background:var(--line);overflow:hidden}.bar b{display:block;height:100%;background:light-dark(#101418,#ffd84a)}
+.studio{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,340px);gap:28px;align-items:start}.stage{position:sticky;top:12px;background:var(--y);color:#101418;border-radius:20px;padding:18px;display:grid;gap:12px}
+.stage canvas{width:100%;max-width:270px;aspect-ratio:9/16;margin:auto;border-radius:24px;border:7px solid #101418;background:#101418;display:block}.stage button,.stage .btn{width:100%}.stage button:not(.pri){background:#fff;color:#101418;border-color:#101418}.stage .pri{background:#101418;color:#fff}.stage label{font-weight:600}.stage small{color:#3d3a28}
+.sec{border-top:1px solid var(--line);padding:20px 0;display:grid;gap:12px}.sec:first-child{border:0;padding-top:0}.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.scene{background:var(--soft);border-radius:14px;padding:14px;display:grid;gap:10px}.scene .two{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.note{background:var(--soft);border-radius:12px;padding:12px 14px;font-size:15px}.note.warn{color:var(--red)}.empty{background:var(--soft);border-radius:18px;padding:clamp(22px,5vw,48px);display:grid;gap:14px;justify-items:start}.empty p{max-width:62ch}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px}.thumbs span{position:relative}.thumbs img,.thumbs video{width:76px;height:76px;object-fit:cover;border-radius:10px;display:block}.thumbs button{position:absolute;top:-6px;right:-6px;min-height:28px;width:28px;padding:0;border-radius:50%}
+.cols{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;align-items:start}.cols section{background:var(--soft);border-radius:14px;padding:12px;display:grid;gap:10px}.card{background:var(--bg);border-radius:10px;padding:12px;display:grid;gap:7px}.chk{display:flex;gap:9px;align-items:center;font-weight:500;font-size:14px;min-height:32px}
+dialog{border:0;border-radius:18px;padding:0;width:min(640px,calc(100vw - 24px));max-height:90vh;background:var(--bg);color:var(--ink)}dialog::backdrop{background:rgba(10,14,18,.6)}dialog form{padding:22px;display:grid;gap:14px}.foot{position:sticky;bottom:0;background:var(--bg);padding:12px 0;justify-content:flex-end}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#101418;color:#fff;border:1px solid #59626b;padding:12px 18px;border-radius:12px;max-width:min(560px,92vw);z-index:9;font-size:15px}#toast:empty{display:none}
+[hidden]{display:none!important}
+@media(max-width:1000px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:800px){.studio{grid-template-columns:minmax(0,1fr)}.stage{position:static;order:-1}.prod{grid-template-columns:64px minmax(0,1fr)}.prod>:nth-child(n+3){grid-column:1/-1}}
+@media(max-width:560px){.cols{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<header><div><h1>Estúdio TikTok Shop</h1><p id="state">Conectando…</p>
+<nav aria-label="Seções"><a href="#produtos">Produtos</a><a href="#criar">Criar vídeo</a><a href="#fila">Fila</a><a href="#personagens">Personagens</a><a href="#narracoes">Narrações</a><a href="#roteiros">Roteiros</a><a href="#visuais">Visuais</a></nav></div></header>
+<main id="main"></main><dialog id="dlg"></dialog><div id="toast" role="status" aria-live="polite"></div>
+<script src="data.js"></script><script src="engine.js"></script><script src="app.js"></script>
+</body></html>
