@@ -4,10 +4,12 @@ Transforma uma ideia escrita, fotos e gravações em vídeos 9:16 de produto. Fu
 
 ## Instalar no Windows (uma vez)
 
-1. Baixe o ZIP, clique nele com o botão direito e escolha **Extrair tudo**. Uma pasta em Documentos serve bem.
+1. Clique no ZIP com o botão direito e escolha **Extrair tudo**. Uma pasta em Documentos serve bem.
 2. Abra a pasta extraída e dê dois cliques em **INICIAR.bat**.
 3. Se aparecer “O Windows protegeu o seu computador”, clique em **Mais informações** e em **Executar assim mesmo**. O aviso aparece porque o arquivo veio da internet.
-4. Na primeira vez, uma janela preta baixa o que falta (de 55 a 145 MB). Quando terminar, o editor abre no navegador.
+4. Uma janela preta abre e, em seguida, o editor aparece no navegador. Deixe a janela preta aberta enquanto usa.
+
+Há dois pacotes. O **completo** (`…-windows-completo.zip`) já traz tudo e abre sem internet. O **leve** baixa o que falta na primeira vez: de 55 a 145 MB.
 
 Precisa de Windows 10 ou 11 de 64 bits e de cerca de 1 GB livre.
 
