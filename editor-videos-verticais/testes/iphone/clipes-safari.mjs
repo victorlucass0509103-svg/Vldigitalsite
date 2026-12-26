@@ -48,7 +48,8 @@ export default async function () {
     // clarões no vídeo (luminância) e bipes no som (energia), medidos no próprio arquivo
     const luz = spawnSync('ffmpeg', ['-v', 'error', '-i', arq, '-vf', 'scale=9:16,format=gray', '-f', 'rawvideo', '-']).stdout;
     const quadros = luz.length / 144, claros = []; for (let i = 1; i < quadros; i++) { let s = 0; for (let k = 0; k < 144; k++) s += luz[i * 144 + k]; const m = s / 144, antes = (() => { let t = 0; for (let k = 0; k < 144; k++) t += luz[(i - 1) * 144 + k]; return t / 144; })(); if (m > 215 && antes <= 215) claros.push(+(i / 30).toFixed(3)); }
-    const som = spawnSync('ffmpeg', ['-v', 'error', '-i', arq, '-ac', '1', '-ar', '48000', '-f', 'f32le', '-']).stdout, x = new Float32Array(som.buffer.slice(som.byteOffset, som.byteOffset + som.length));
+    // o limite padrão de saída (1 MB) cortaria o áudio no meio: 20 s de som mono a 48 kHz ocupam cerca de 3,8 MB
+    const som = spawnSync('ffmpeg', ['-v', 'error', '-i', arq, '-ac', '1', '-ar', '48000', '-f', 'f32le', '-'], { maxBuffer: 64 * 1024 * 1024 }).stdout, x = new Float32Array(som.buffer.slice(som.byteOffset, som.byteOffset + som.length));
     // início de cada bipe: primeiro bloco de 10 ms acima de 0,1 depois de 100 ms abaixo de 0,1 (o som não fica em silêncio digital entre os bipes)
     const bloco = 480, niveis = [];
     for (let i = 0; i * bloco < x.length; i++) { const a = i * bloco, b = Math.min(x.length, a + bloco); let s2 = 0; for (let k = a; k < b; k++) s2 += x[k] * x[k]; niveis.push(Math.sqrt(s2 / (b - a))); }
