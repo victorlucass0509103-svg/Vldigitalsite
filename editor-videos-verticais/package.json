@@ -14,11 +14,13 @@
     "test": "vitest run",
     "tipos": "tsc --noEmit",
     "navegador": "node testes/navegador/rodar.mjs",
-    "pacote": "node scripts/empacotar.mjs"
+    "pacote": "node scripts/empacotar.mjs",
+    "iphone": "node scripts/construir-iphone.mjs"
   },
   "dependencies": {
     "@napi-rs/canvas": "1.2.1",
     "fflate": "0.8.4",
+    "mediabunny": "1.66.8",
     "unbzip2-stream": "1.4.3"
   },
   "devDependencies": {

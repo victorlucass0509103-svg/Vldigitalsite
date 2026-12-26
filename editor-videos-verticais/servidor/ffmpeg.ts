@@ -3,6 +3,7 @@ import { type ChildProcess, spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import path from 'node:path';
+import { wavBytes } from '../motor/voz.ts';
 import { PROGRAMAS, RAIZ } from './caminhos.ts';
 
 let achado: string | null | undefined;
@@ -66,10 +67,4 @@ function separar(b: Buffer, canais: number): Float32Array[] {
   return saida;
 }
 
-export function wav(canais: Float32Array[], sr = 48000): Buffer {
-  const n = canais[0].length, c = canais.length, b = Buffer.alloc(44 + n * c * 2);
-  b.write('RIFF', 0); b.writeUInt32LE(36 + n * c * 2, 4); b.write('WAVEfmt ', 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(c, 22); b.writeUInt32LE(sr, 24); b.writeUInt32LE(sr * c * 2, 28); b.writeUInt16LE(c * 2, 32); b.writeUInt16LE(16, 34); b.write('data', 36); b.writeUInt32LE(n * c * 2, 40);
-  const x = new Int16Array(b.buffer, b.byteOffset + 44, n * c);
-  for (let i = 0, o = 0; i < n; i++) for (let k = 0; k < c; k++) x[o++] = Math.max(-32768, Math.min(32767, Math.round(canais[k][i] * 32767)));
-  return b;
-}
+export function wav(canais: Float32Array[], sr = 48000): Buffer { return Buffer.from(wavBytes(canais, sr)); }

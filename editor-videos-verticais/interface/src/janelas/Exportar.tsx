@@ -5,7 +5,7 @@ import type { Versao } from '../../../motor/tipos.ts';
 import { Icone } from '../componentes/icones.tsx';
 import { Botao, BotaoIcone, Dialogo, Etiqueta, Progresso, cx, fecharJanela } from '../componentes/ui.tsx';
 import { baixarTexto } from '../nucleo/acoes.ts';
-import { baixar, api } from '../nucleo/api.ts';
+import { baixar, api, enderecoDaSaida } from '../nucleo/api.ts';
 import { avisar, falhou, garantirNoDisco, gravar, irPara, loja, usar } from '../nucleo/estado.ts';
 import { type Trabalho, naFila, porNaFila, usarFila, vivo } from '../nucleo/fila.ts';
 import { faltaVoz, gerarVozes, pararLote, usarVozes } from '../nucleo/vozes.ts';
@@ -32,7 +32,7 @@ const tamanho = (b = 0) => `${(b / 1e6).toFixed(1).replace('.', ',')} MB`;
 function Item({ t }: { t: Trabalho }) {
   const local = ['localhost', '127.0.0.1'].includes(location.hostname), [ver, setVer] = useState(false);
   return <li className={cx('item-fila', `item-${t.estado}`)}><div className="item-topo"><p><b>{t.nome}</b><small>{t.projeto || 'Projeto sem nome'} · {relogio(t.duracao, 0)}{t.bytes ? ` · ${tamanho(t.bytes)}` : ''}</small></p><span className="num item-estado" role="status">{ESTADO[t.estado]}{t.estado === 'imagem' ? ` ${t.feito} de ${t.total} quadros` : ''}</span></div>
-    {vivo(t) && <Progresso valor={t.estado === 'na-fila' ? 0 : t.estado === 'som' ? 0.01 : 0.02 + (0.96 * t.feito) / Math.max(1, t.total)} rotulo={`Exportação de ${t.nome}`} />}{t.erro && t.estado === 'erro' && <p className="dica-erro">{t.erro}</p>}{ver && <video src={`/api/fila/${t.id}/mp4?ver`} controls autoPlay playsInline className="item-video" />}
+    {vivo(t) && <Progresso valor={t.estado === 'na-fila' ? 0 : t.estado === 'som' ? 0.01 : 0.02 + (0.96 * t.feito) / Math.max(1, t.total)} rotulo={`Exportação de ${t.nome}`} />}{t.erro && t.estado === 'erro' && <p className="dica-erro">{t.erro}</p>}{ver && <video src={enderecoDaSaida(t.id)} controls autoPlay playsInline className="item-video" />}
     <div className="junto junto-quebra">{t.estado === 'pronto' && <><Botao tam="p" tom="agora" icone="baixar" onClick={() => baixar(`/api/fila/${t.id}/mp4`)}>Baixar MP4</Botao><Botao tam="p" icone={ver ? 'fechar' : 'tocar'} onClick={() => setVer(!ver)}>{ver ? 'Fechar' : 'Assistir'}</Botao>{t.srt && <Botao tam="p" tom="leve" onClick={() => baixar(`/api/fila/${t.id}/srt`)}>SRT</Botao>}{t.txt && <Botao tam="p" tom="leve" onClick={() => baixar(`/api/fila/${t.id}/txt`)}>TXT</Botao>}{local && <Botao tam="p" tom="leve" icone="pasta" onClick={() => void naFila(t.id, 'mostrar')}>Mostrar na pasta</Botao>}</>}{vivo(t) && <Botao tam="p" icone="parar" onClick={() => void naFila(t.id, 'cancelar')}>Cancelar</Botao>}{(t.estado === 'erro' || t.estado === 'cancelado') && <Botao tam="p" icone="girar" onClick={() => void naFila(t.id, 'repetir')}>Tentar de novo</Botao>}{!vivo(t) && <BotaoIcone icone="fechar" rotulo="Tirar da lista (o arquivo continua na pasta)" tam={16} className="item-x" onClick={() => void naFila(t.id, 'remover')} />}</div></li>;
 }
 export function JanelaFila() {

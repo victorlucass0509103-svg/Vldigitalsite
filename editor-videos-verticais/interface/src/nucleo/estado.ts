@@ -2,7 +2,7 @@
 import type { Midia, Preferencias, Produto, Projeto, Versao } from '../../../motor/tipos.ts';
 import type { Resultado } from '../../../motor/edicao.ts';
 import { novoId, projetoVazio } from '../../../motor/padroes.ts';
-import { ErroApi, SEM_CODIGO, api } from './api.ts';
+import { ErroApi, SEM_CODIGO, api, ouvintesDeFalha } from './api.ts';
 import { esquecer, guardar, recuperar } from './guardado.ts';
 import { Loja, criarUso } from './loja.ts';
 
@@ -143,3 +143,4 @@ export async function abrirDoEndereco() { const m = location.hash.match(/^#\/([\
 if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden' && loja.estado.gravacao === 'pendente') void gravar(); });
 
 export const guardarMidia = (m: Midia) => anotar((p) => ({ ...p, midias: p.midias.some((x) => x.id === m.id) ? p.midias.map((x) => (x.id === m.id ? m : x)) : [...p.midias, m] }));
+ouvintesDeFalha.push((e) => falhou(e));

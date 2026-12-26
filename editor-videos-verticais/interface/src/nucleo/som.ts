@@ -4,6 +4,8 @@ import { MESTRE } from '../../../motor/mixagem.ts';
 import { limitar1 } from '../../../motor/audio.ts';
 import type { Midia } from '../../../motor/tipos.ts';
 import SONS from '../../../motor/sons.json' with { type: 'json' };
+import { NAVEGADOR, recurso } from './modo.ts';
+import { enderecoGuardado } from '../local/arquivos.ts';
 
 let ctx: AudioContext | null = null, entrada: GainNode | null = null;
 const guardados = new Map<string, Promise<AudioBuffer | null>>();
@@ -17,9 +19,10 @@ export function contexto(): AudioContext {
   return ctx;
 }
 export const saida = () => { contexto(); return entrada!; };
-export const enderecoDaMidia = (projetoId: string, caminho: string) => `/api/projetos/${projetoId}/arquivos/${caminho.split('/').map(encodeURIComponent).join('/')}`;
-export function enderecoDaFonte(f: Fonte, projetoId: string, midias: Map<string, Midia>): string | null { if (f.tipo === 'som') { const s = SONS.find((x) => x.id === f.id); return s ? `/recursos/sons/${s.arquivo}` : null; } const m = midias.get(f.id); return m && m.estado === 'pronta' ? enderecoDaMidia(projetoId, m.audio ?? m.arquivo) : null; }
+export const enderecoDaMidia = (projetoId: string, caminho: string): string => (NAVEGADOR ? enderecoGuardado('arquivos', `${projetoId}/${caminho}`) : `/api/projetos/${projetoId}/arquivos/${caminho.split('/').map(encodeURIComponent).join('/')}`);
+export function enderecoDaFonte(f: Fonte, projetoId: string, midias: Map<string, Midia>): string | null { if (f.tipo === 'som') { const s = SONS.find((x) => x.id === f.id); return s ? recurso(`sons/${s.arquivo}`) : null; } const m = midias.get(f.id); return m && m.estado === 'pronta' ? enderecoDaMidia(projetoId, m.audio ?? m.arquivo) : null; }
 export function carregarSom(url: string): Promise<AudioBuffer | null> {
+  if (!url) return Promise.resolve(null); // o arquivo ainda está sendo lido do armazenamento
   let p = guardados.get(url);
   if (!p) { p = fetch(url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(String(r.status))))).then((b) => contexto().decodeAudioData(b)).catch(() => { guardados.delete(url); return null; }); guardados.set(url, p); if (guardados.size > 160) guardados.delete(guardados.keys().next().value!); }
   return p;

@@ -3,6 +3,7 @@ import { type EventoAudio, type PlanoAudio, planoDeAudio } from '../../../motor/
 import { mapaMidias } from '../../../motor/quadro-midias.ts';
 import { falasNoTempo, montagem } from '../../../motor/tempo.ts';
 import { QPS, type Projeto, type Versao } from '../../../motor/tipos.ts';
+import { lojaArquivos } from '../local/arquivos.ts';
 import { carregarSom, contexto, enderecoDaFonte, liberarFala, pararSolto, saida } from './som.ts';
 
 type Ouvinte = (t: number) => void;
@@ -11,6 +12,7 @@ class Tocador {
   versaoId: string | null = null;
   private pr: Projeto | null = null; private v: Versao | null = null; private plano: PlanoAudio = { duracao: 0, eventos: [] };
   private ouvintes = new Set<Ouvinte>(); private estados = new Set<() => void>(); private nos: AudioBufferSourceNode[] = []; private saidas: GainNode[] = []; private falas: ReturnType<typeof setTimeout>[] = [];
+  constructor() { lojaArquivos.ouvir(() => { if (this.pr && this.v) this.preparar(); }); }
   private base = 0; private de = 0; private ate = 0; private quadro = 0; private vez = 0; private reagenda: ReturnType<typeof setTimeout> | undefined; private relogioProprio = false;
 
   ouvir(o: Ouvinte) { this.ouvintes.add(o); return () => { this.ouvintes.delete(o); }; }

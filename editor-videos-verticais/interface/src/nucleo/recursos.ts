@@ -5,6 +5,7 @@ import { mapaMidias } from '../../../motor/quadro-midias.ts';
 import type { Midia } from '../../../motor/tipos.ts';
 import { loja } from './estado.ts';
 import { enderecoDaMidia } from './som.ts';
+import { lojaArquivos } from '../local/arquivos.ts';
 
 const chegadas = new Set<() => void>(); let marcado = false;
 /** Avisa os desenhos quando uma imagem termina de carregar. */
@@ -13,6 +14,7 @@ export const chegou = () => { if (marcado) return; marcado = true; requestAnimat
 
 const imagens = new Map<string, { el: HTMLImageElement; ok: boolean }>();
 export function imagemDe(url: string): HTMLImageElement | null {
+  if (!url) return null; // ainda sendo lida do armazenamento
   let r = imagens.get(url);
   if (!r) { const el = new Image(), n = { el, ok: false }; r = n; el.decoding = 'async'; el.onload = () => { n.ok = true; chegou(); }; el.src = url; imagens.set(url, r); if (imagens.size > 260) imagens.delete(imagens.keys().next().value!); }
   return r.ok ? r.el : null;
@@ -41,6 +43,7 @@ export class RecursosAoVivo implements Recursos {
   tela(l: number, a: number) { return novaTela(l, a); }
   private video(id: string, cena: string): HTMLVideoElement | null {
     const m = midia(id); if (!m || m.estado !== 'pronta' || m.tipo !== 'video') return null; const k = `${cena}|${id}`; let v = this.videos.get(k);
+    if (!v && !url(m.proxy ?? m.arquivo)) return null; // ainda sendo lido do armazenamento
     if (!v) { v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto'; v.disablePictureInPicture = true; const el = v; el.onloadedmetadata = () => { el.width = el.videoWidth; el.height = el.videoHeight; }; el.onseeked = chegou; el.onloadeddata = chegou; el.src = url(m.proxy ?? m.arquivo); this.videos.set(k, v); while (this.videos.size > 5) { const [a, x] = this.videos.entries().next().value!; if (a === k) break; x.pause(); x.removeAttribute('src'); x.load(); this.videos.delete(a); } }
     return v;
   }
@@ -58,3 +61,5 @@ export class RecursosAoVivo implements Recursos {
 
 let fontes: Promise<unknown> | null = null;
 export const fontesProntas = () => (fontes ??= Promise.all(['800 60px Rubik', '600 30px Rubik', '40px "Patrick Hand"'].map((f) => document.fonts.load(f, 'Áção'))).then(chegou).catch(() => {}));
+// quando um arquivo termina de ser lido do armazenamento, a imagem da tela é refeita
+lojaArquivos.ouvir(() => chegou());

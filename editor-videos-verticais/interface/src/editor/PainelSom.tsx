@@ -10,9 +10,10 @@ import { avisar, naVersao, usar } from '../nucleo/estado.ts';
 import { enviarArquivo, escolherArquivos } from '../nucleo/envios.ts';
 import { enderecoDaMidia, ouvirSom } from '../nucleo/som.ts';
 import { tocador } from '../nucleo/tocador.ts';
+import { recurso } from '../nucleo/modo.ts';
 
 const TRILHAS: [TrilhaId, string, 'fala' | 'cena' | 'som' | 'musica'][] = [['voz', 'Voz', 'fala'], ['ambiente', 'Som ambiente', 'cena'], ['efeitos', 'Efeitos', 'som'], ['musica', 'Música', 'musica']];
-const url = (id: string) => `/recursos/sons/${SONS.find((s) => s.id === id)?.arquivo}`;
+const url = (id: string) => recurso(`sons/${SONS.find((s) => s.id === id)?.arquivo}`);
 export function PainelSom({ pr, v }: { pr: Projeto; v: Versao }) {
   const id = usar((e) => e.cenaId), i = Math.max(0, v.cenas.findIndex((c) => c.id === id)), c = v.cenas[i], musicas = SONS.filter((s) => s.tipo === 'musica'), minhas = pr.midias.filter((m) => (m.tipo === 'audio' && m.origem === 'enviada' && m.estado === 'pronta') || v.musica === `midia:${m.id}`), [oc, setOc] = useState(false), [novo, setNovo] = useState('clique'), ambientes = SONS.filter((s) => s.tipo === 'ambiente');
   const musica = (m: string) => naVersao('música', (x) => ({ versao: { ...x, musica: m, trilhas: m ? { ...x.trilhas, musica: { ...x.trilhas.musica, mudo: false } } : x.trilhas } }));

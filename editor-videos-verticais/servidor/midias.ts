@@ -6,6 +6,7 @@ import type { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { envelope, nivelarVoz, trechosDeFala } from '../motor/audio.ts';
 import { novoId } from '../motor/padroes.ts';
+import { prepararMusica } from '../motor/voz.ts';
 import type { Midia, OrigemMidia } from '../motor/tipos.ts';
 import { dentro } from './caminhos.ts';
 import { decodificar, rodar, sondar, wav } from './ffmpeg.ts';
@@ -84,7 +85,7 @@ async function video(pid: string, dir: string, m: Midia, alvo: string, info: Awa
 }
 async function audio(dir: string, m: Midia, alvo: string, papel: 'voz' | 'musica'): Promise<Midia> {
   const w = `${m.id}-som.wav`;
-  if (papel === 'musica') { const cs = await decodificar(alvo, 2); let s = 0; for (const v of cs[0]) s += v * v; const g = Math.min(4, 0.1 / Math.max(1e-4, Math.sqrt(s / cs[0].length))); for (const c of cs) for (let i = 0; i < c.length; i++) c[i] = Math.max(-0.95, Math.min(0.95, c[i] * g)); fs.writeFileSync(path.join(dir, w), wav(cs)); return { ...m, audio: `midias/${w}`, temAudio: true, duracao: cs[0].length / 48000, envelope: envelope(cs[0], 48000, 4), estado: 'pronta', progresso: 1 }; }
+  if (papel === 'musica') { const cs = prepararMusica(await decodificar(alvo, 2)); fs.writeFileSync(path.join(dir, w), wav(cs)); return { ...m, audio: `midias/${w}`, temAudio: true, duracao: cs[0].length / 48000, envelope: envelope(cs[0], 48000, 4), estado: 'pronta', progresso: 1 }; }
   const v = await vozDeArquivo(alvo, path.join(dir, w), true); if (v.duracao < 0.12) throw new Error('não encontrei som neste arquivo');
   return { ...m, tipo: 'audio', audio: `midias/${w}`, temAudio: true, duracao: v.duracao, envelope: v.envelope, falaDe: v.falaDe, falaAte: v.falaAte, estado: 'pronta', progresso: 1 };
 }
