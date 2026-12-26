@@ -54,7 +54,16 @@ def trechos(ps):
                 atual = []
         atual.append(i)
     out.append(atual)
-    return out
+    # trecho muito longo faz a voz se perder no fim: divide perto do meio
+    curtos = []
+    for t in out:
+        tam = [len(ps[i]["texto"]) for i in t]
+        if sum(tam) > 205 and len(t) > 1:
+            k = min(range(1, len(t)), key=lambda k: abs(sum(tam[:k]) - sum(tam) / 2))
+            curtos += [t[:k], t[k:]]
+        else:
+            curtos.append(t)
+    return curtos
 
 
 def encurta(w, sr, maximo=0.3):
@@ -87,7 +96,14 @@ limpa = lambda s: re.sub(r"[^a-z0-9 ]", "", unicodedata.normalize("NFD", s.lower
 def acerto(asr, w, sr, texto):
     a = librosa.resample(w.astype(np.float32), orig_sr=sr, target_sr=16000)
     ouvido = " ".join(s.text for s in asr.transcribe(a, language="pt", condition_on_previous_text=False)[0])
-    return difflib.SequenceMatcher(None, limpa(texto).replace(" ", ""), limpa(ouvido).replace(" ", ""), autojunk=False).ratio(), ouvido
+    x, y = limpa(texto).replace(" ", ""), limpa(ouvido).replace(" ", "")
+    igual = lambda p, q: difflib.SequenceMatcher(None, p, q, autojunk=False).ratio()
+    nota = igual(x, y)
+    if igual(x[-12:], y[-12:]) < 0.6:  # o final saiu trocado ou inventado
+        nota -= 0.3
+    if len(w) / sr > len(texto) / 7 + 3:  # fala esticada ou com sobra no fim
+        nota -= 0.2
+    return nota, ouvido
 
 
 def main():
@@ -106,12 +122,16 @@ def main():
             emo = 0.95 if "surpresa" in tom else 0.8
             melhor = None
             guarda = Path(pasta, "trechos", f"{h}_{n}_{zlib.crc32(dito.encode()):x}.npz")
-            if guarda.exists():  # trecho já aprovado: não grava de novo
-                g = np.load(guarda)
+            feito = next(guarda.parent.glob(f"{h}_*_{zlib.crc32(dito.encode()):x}.npz"), None)
+            if feito:  # trecho já aprovado: não grava de novo
+                g = np.load(feito)
                 melhor = (float(g["nota"]), g["w"], str(g["ouvido"]))
-            for tent in range(0 if melhor else 3):
+            for tent in range(0 if melhor else 4):
                 if m is None:
                     m, asr = carrega(modelo), WhisperModel("small", compute_type="int8", cpu_threads=4)
+                    original = m.t3.inference
+                    m.t3.inference = lambda **k: original(**{**k, "max_new_tokens": limite})
+                limite = int(25 * (len(texto) / 6.5 + 4))  # corta gravação que não termina
                 torch.manual_seed(100 * n + 7 + tent)
                 w = m.generate(dito, "pt", audio_prompt_path=ref, exaggeration=emo, cfg_weight=0.35, temperature=0.8)[0].numpy()
                 nota, ouvido = acerto(asr, w, BASE, texto)
@@ -120,7 +140,10 @@ def main():
                 if nota >= 0.93:
                     break
             guarda.parent.mkdir(exist_ok=True)
-            np.savez(guarda, nota=melhor[0], w=melhor[1], ouvido=melhor[2])
+            if melhor[0] < 0.88:
+                print(h, n, "ATENCAO: nenhum take bom", flush=True)
+            else:
+                np.savez(guarda, nota=melhor[0], w=melhor[1], ouvido=melhor[2])
             w = acelera(encurta(melhor[1], BASE), BASE, RITMO)
             w *= 0.12 / (np.sqrt(np.mean(w[np.abs(w) > 0.02] ** 2)) + 1e-6)
             blocos.append({"planos": [idx[0], idx[-1]], "ini": t, "fim": t + len(w) / SR, "texto": texto})
