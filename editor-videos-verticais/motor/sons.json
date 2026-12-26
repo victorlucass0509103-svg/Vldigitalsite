@@ -1,0 +1,373 @@
+[
+ {
+  "id": "clique",
+  "nome": "Clique de encaixe",
+  "tipo": "efeito",
+  "arquivo": "clique.flac",
+  "duracao": 0.6
+ },
+ {
+  "id": "trava",
+  "nome": "Trava de plástico",
+  "tipo": "efeito",
+  "arquivo": "trava.flac",
+  "duracao": 0.45
+ },
+ {
+  "id": "dobradica",
+  "nome": "Dobradiça abrindo",
+  "tipo": "efeito",
+  "arquivo": "dobradica.flac",
+  "duracao": 1.12
+ },
+ {
+  "id": "dobradica-curta",
+  "nome": "Dobradiça ajustando",
+  "tipo": "efeito",
+  "arquivo": "dobradica-curta.flac",
+  "duracao": 0.81
+ },
+ {
+  "id": "interruptor",
+  "nome": "Interruptor",
+  "tipo": "efeito",
+  "arquivo": "interruptor.flac",
+  "duracao": 0.34
+ },
+ {
+  "id": "louca-toque",
+  "nome": "Toque na louça",
+  "tipo": "efeito",
+  "arquivo": "louca-toque.flac",
+  "duracao": 0.82
+ },
+ {
+  "id": "louca-pousa",
+  "nome": "Caneca pousando",
+  "tipo": "efeito",
+  "arquivo": "louca-pousa.flac",
+  "duracao": 0.75
+ },
+ {
+  "id": "pousa-suave",
+  "nome": "Objeto pousando na mesa",
+  "tipo": "efeito",
+  "arquivo": "pousa-suave.flac",
+  "duracao": 0.58
+ },
+ {
+  "id": "tapa-mesa",
+  "nome": "Mão segurando firme",
+  "tipo": "efeito",
+  "arquivo": "tapa-mesa.flac",
+  "duracao": 0.6
+ },
+ {
+  "id": "escorrega",
+  "nome": "Objeto escorregando",
+  "tipo": "efeito",
+  "arquivo": "escorrega.flac",
+  "duracao": 0.61
+ },
+ {
+  "id": "pano",
+  "nome": "Movimento de tecido",
+  "tipo": "efeito",
+  "arquivo": "pano.flac",
+  "duracao": 0.42
+ },
+ {
+  "id": "cai",
+  "nome": "Queda de objetos",
+  "tipo": "efeito",
+  "arquivo": "cai.flac",
+  "duracao": 1.4
+ },
+ {
+  "id": "gaveta-abre",
+  "nome": "Gaveta abrindo",
+  "tipo": "efeito",
+  "arquivo": "gaveta-abre.flac",
+  "duracao": 1
+ },
+ {
+  "id": "gaveta-fecha",
+  "nome": "Gaveta fechando",
+  "tipo": "efeito",
+  "arquivo": "gaveta-fecha.flac",
+  "duracao": 0.84
+ },
+ {
+  "id": "porta-range",
+  "nome": "Porta rangendo",
+  "tipo": "efeito",
+  "arquivo": "porta-range.flac",
+  "duracao": 1.7
+ },
+ {
+  "id": "porta-fecha",
+  "nome": "Porta fechando",
+  "tipo": "efeito",
+  "arquivo": "porta-fecha.flac",
+  "duracao": 1
+ },
+ {
+  "id": "batidas-porta",
+  "nome": "Batidas na porta",
+  "tipo": "efeito",
+  "arquivo": "batidas-porta.flac",
+  "duracao": 1.4
+ },
+ {
+  "id": "passos",
+  "nome": "Passos chegando",
+  "tipo": "efeito",
+  "arquivo": "passos.flac",
+  "duracao": 1.85
+ },
+ {
+  "id": "rodinhas",
+  "nome": "Rodinhas rolando",
+  "tipo": "efeito",
+  "arquivo": "rodinhas.flac",
+  "duracao": 1.15
+ },
+ {
+  "id": "ar",
+  "nome": "Ar comprimido",
+  "tipo": "efeito",
+  "arquivo": "ar.flac",
+  "duracao": 0.95
+ },
+ {
+  "id": "gota",
+  "nome": "Gota d’água",
+  "tipo": "efeito",
+  "arquivo": "gota.flac",
+  "duracao": 0.74
+ },
+ {
+  "id": "agua",
+  "nome": "Água sendo servida",
+  "tipo": "efeito",
+  "arquivo": "agua.flac",
+  "duracao": 1.35
+ },
+ {
+  "id": "gole",
+  "nome": "Gole",
+  "tipo": "efeito",
+  "arquivo": "gole.flac",
+  "duracao": 0.86
+ },
+ {
+  "id": "mastiga",
+  "nome": "Mordida crocante",
+  "tipo": "efeito",
+  "arquivo": "mastiga.flac",
+  "duracao": 0.5
+ },
+ {
+  "id": "ronco",
+  "nome": "Ronco leve",
+  "tipo": "efeito",
+  "arquivo": "ronco.flac",
+  "duracao": 1.7
+ },
+ {
+  "id": "susto",
+  "nome": "Susto",
+  "tipo": "efeito",
+  "arquivo": "susto.flac",
+  "duracao": 1
+ },
+ {
+  "id": "vupt",
+  "nome": "Passagem rápida",
+  "tipo": "efeito",
+  "arquivo": "vupt.flac",
+  "duracao": 0.36
+ },
+ {
+  "id": "vupt-curto",
+  "nome": "Movimento curto",
+  "tipo": "efeito",
+  "arquivo": "vupt-curto.flac",
+  "duracao": 0.19
+ },
+ {
+  "id": "pop",
+  "nome": "Ícone aparecendo",
+  "tipo": "efeito",
+  "arquivo": "pop.flac",
+  "duracao": 0.14
+ },
+ {
+  "id": "mola",
+  "nome": "Mola",
+  "tipo": "efeito",
+  "arquivo": "mola.flac",
+  "duracao": 1.05
+ },
+ {
+  "id": "brilho",
+  "nome": "Brilho",
+  "tipo": "efeito",
+  "arquivo": "brilho.flac",
+  "duracao": 2
+ },
+ {
+  "id": "reflexo",
+  "nome": "Luz forte",
+  "tipo": "efeito",
+  "arquivo": "reflexo.flac",
+  "duracao": 1.2
+ },
+ {
+  "id": "tim",
+  "nome": "Triângulo",
+  "tipo": "efeito",
+  "arquivo": "tim.flac",
+  "duracao": 2.1
+ },
+ {
+  "id": "acerto",
+  "nome": "Acerto",
+  "tipo": "efeito",
+  "arquivo": "acerto.flac",
+  "duracao": 1.3
+ },
+ {
+  "id": "erro",
+  "nome": "Resposta errada",
+  "tipo": "efeito",
+  "arquivo": "erro.flac",
+  "duracao": 0.6
+ },
+ {
+  "id": "trombone",
+  "nome": "Trombone triste",
+  "tipo": "efeito",
+  "arquivo": "trombone.flac",
+  "duracao": 2.9
+ },
+ {
+  "id": "ba-dum-tss",
+  "nome": "Fim de piada",
+  "tipo": "efeito",
+  "arquivo": "ba-dum-tss.flac",
+  "duracao": 1.95
+ },
+ {
+  "id": "grilos",
+  "nome": "Silêncio com grilos",
+  "tipo": "efeito",
+  "arquivo": "grilos.flac",
+  "duracao": 2.8
+ },
+ {
+  "id": "risca",
+  "nome": "Parada brusca",
+  "tipo": "efeito",
+  "arquivo": "risca.flac",
+  "duracao": 0.42
+ },
+ {
+  "id": "aviso-celular",
+  "nome": "Aviso do celular",
+  "tipo": "efeito",
+  "arquivo": "aviso-celular.flac",
+  "duracao": 1.05
+ },
+ {
+  "id": "digitar",
+  "nome": "Teclas do celular",
+  "tipo": "efeito",
+  "arquivo": "digitar.flac",
+  "duracao": 0.7
+ },
+ {
+  "id": "tensao",
+  "nome": "Subida de tensão",
+  "tipo": "efeito",
+  "arquivo": "tensao.flac",
+  "duracao": 1.5
+ },
+ {
+  "id": "ambiente-cozinha",
+  "nome": "Cozinha de dia",
+  "tipo": "ambiente",
+  "arquivo": "ambiente-cozinha.flac",
+  "duracao": 14
+ },
+ {
+  "id": "ambiente-sala",
+  "nome": "Sala de estar",
+  "tipo": "ambiente",
+  "arquivo": "ambiente-sala.flac",
+  "duracao": 14
+ },
+ {
+  "id": "ambiente-quarto",
+  "nome": "Quarto tranquilo",
+  "tipo": "ambiente",
+  "arquivo": "ambiente-quarto.flac",
+  "duracao": 14
+ },
+ {
+  "id": "ambiente-escritorio",
+  "nome": "Escritório em casa",
+  "tipo": "ambiente",
+  "arquivo": "ambiente-escritorio.flac",
+  "duracao": 14
+ },
+ {
+  "id": "ambiente-academia",
+  "nome": "Academia",
+  "tipo": "ambiente",
+  "arquivo": "ambiente-academia.flac",
+  "duracao": 14
+ },
+ {
+  "id": "ambiente-varanda",
+  "nome": "Varanda",
+  "tipo": "ambiente",
+  "arquivo": "ambiente-varanda.flac",
+  "duracao": 14
+ },
+ {
+  "id": "musica-cozinha",
+  "nome": "Cozinha animada",
+  "tipo": "musica",
+  "arquivo": "musica-cozinha.flac",
+  "duracao": 18.462
+ },
+ {
+  "id": "musica-curiosa",
+  "nome": "Pé ante pé",
+  "tipo": "musica",
+  "arquivo": "musica-curiosa.flac",
+  "duracao": 20
+ },
+ {
+  "id": "musica-leve",
+  "nome": "Tarde leve",
+  "tipo": "musica",
+  "arquivo": "musica-leve.flac",
+  "duracao": 22.857
+ },
+ {
+  "id": "musica-animada",
+  "nome": "Passo rápido",
+  "tipo": "musica",
+  "arquivo": "musica-animada.flac",
+  "duracao": 16.271
+ },
+ {
+  "id": "musica-caixinha",
+  "nome": "Fundo delicado",
+  "tipo": "musica",
+  "arquivo": "musica-caixinha.flac",
+  "duracao": 21.333
+ }
+]
