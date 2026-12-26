@@ -17,3 +17,6 @@ export function criarUso<T extends object>(l: Loja<T>) {
     return useSyncExternalStore(l.ouvir, () => { const r = ler(l.estado), a = ant.current; if (a && igual(a.r, r)) return a.r; ant.current = { r }; return r; });
   };
 }
+/** Acompanha uma consulta de tela, como a largura do celular. */
+export function usarMedia(consulta: string): boolean { const m = matchMedia(consulta); return useSyncExternalStore((o) => { m.addEventListener('change', o); return () => m.removeEventListener('change', o); }, () => m.matches); }
+export const ESTREITA = '(max-width: 899px)';

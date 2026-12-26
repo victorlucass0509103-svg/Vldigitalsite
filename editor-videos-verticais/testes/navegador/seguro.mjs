@@ -1,0 +1,17 @@
+import { abrir, certo, igual, noDisco, pedir } from './apoio.mjs';
+export const nome = 'Trabalho protegido: programa fechado no meio, duas janelas, cópia restaurada, ZIP reaberto';
+export default async function () {
+  const e = await abrir(); try {
+    const p = await e.pagina(); await p.getByRole('button', { name: 'Experimentar com um exemplo' }).click(); await p.waitForSelector('.editor'); let d = await noDisco(e, p); const url = p.url();
+    // o programa fecha; a pessoa continua editando; o programa volta
+    await e.desligar(); await pedir(p, 'Trave a cena 1'); await p.waitForSelector('.faixa', { timeout: 8000 }); certo(/guardadas neste navegador/.test(await p.locator('.faixa').innerText()), 'aviso de programa fechado'); await e.ligar(); await p.waitForSelector('.faixa', { state: 'detached', timeout: 12000 }); d = await noDisco(e, p); certo(d.versoes[0].cenas[0].travada, 'mudança gravada quando o programa voltou');
+    // fechou a aba com o programa desligado: a mudança volta ao reabrir
+    await e.desligar(); await pedir(p, 'Trave a cena 2'); await p.waitForTimeout(700); await e.ligar(); await p.goto('about:blank'); await p.goto(url); await p.waitForSelector('.editor'); d = await noDisco(e, p); certo(d.versoes[0].cenas[1].travada, 'mudança recuperada do navegador');
+    // duas janelas no mesmo projeto
+    const q = await p.context().newPage(); await q.goto(url); await q.waitForSelector('.editor'); await pedir(q, 'Trave a cena 3'); await noDisco(e, q); await pedir(p, 'Trave a cena 4'); await p.waitForSelector('.faixa'); certo(/outra janela/.test(await p.locator('.faixa').innerText()), 'aviso de conflito'); await p.getByRole('button', { name: 'Manter a desta janela' }).click(); await p.waitForSelector('.faixa', { state: 'detached' }); d = await noDisco(e, p); igual([d.versoes[0].cenas[2].travada, d.versoes[0].cenas[3].travada], [false, true], 'vale a janela escolhida'); const cs = await e.api('GET', `/api/projetos/${d.id}/copias`); certo(cs.some((c) => c.motivo === 'Mudanças da outra janela'), 'a outra foi guardada'); await q.close();
+    // restaura a cópia
+    await p.getByRole('button', { name: 'Projetos' }).click(); await p.getByRole('button', { name: 'Cópias de segurança' }).click(); await p.locator('.projetos li', { hasText: 'Mudanças da outra janela' }).getByRole('button', { name: 'Restaurar' }).click(); await p.waitForSelector('.dialogo', { state: 'detached' }); d = await noDisco(e, p); igual([d.versoes[0].cenas[2].travada, d.versoes[0].cenas[3].travada], [true, false], 'cópia restaurada');
+    // leva o projeto em ZIP e abre como outro
+    await p.getByRole('button', { name: 'Projetos' }).click(); const [b] = await Promise.all([p.waitForEvent('download'), p.getByRole('button', { name: /Baixar projeto com mídias/ }).click()]), z = e.novoArquivo('copia.zip'); await b.saveAs(z); const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.getByRole('button', { name: 'Abrir cópia (.zip)' }).click()]); await fc.setFiles(z); await p.waitForSelector('.dialogo', { state: 'detached' }); await p.waitForFunction((id) => !location.hash.includes(id), d.id); const n = await noDisco(e, p); certo(n.id !== d.id, 'vira outro projeto'); igual(n.versoes, d.versoes, 'mesmas versões'); igual(n.midias.length, d.midias.length, 'mesmas mídias'); igual(e.erros.filter((x) => !/ERR_|Failed to fetch|WebSocket/.test(x)), [], 'nenhum erro');
+  } finally { await e.fechar(); }
+}

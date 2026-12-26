@@ -1,12 +1,14 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { PECAS, pecaInfo } from '../../../motor/roteiro/categorias.ts';
 import { PRECISA_MOVER, adicionarFuncao, criarProduto, interpretarPedido, mecanismoDe, sugerirDemonstracao } from '../../../motor/roteiro/ficha.ts';
 import { FORMATOS, MAX_VERSOES, gerarVersoes } from '../../../motor/roteiro/gerar.ts';
-import { novoId, projetoVazio } from '../../../motor/padroes.ts';
-import { flexao, maiuscula } from '../../../motor/portugues.ts';
+import { flexao } from '../../../motor/portugues.ts';
 import type { Demonstracao, Funcao, Genero, ItemTexto, ModoVoz, Porte, Preferencias, Produto, Versao } from '../../../motor/tipos.ts';
+import { DEFINICOES } from '../../../motor/acoes/registro.ts';
+import { cenaVazia, legendasDo, novoId, projetoVazio, trilhasDo } from '../../../motor/padroes.ts';
+import { Quadro } from '../componentes/Quadro.tsx';
 import { Icone } from '../componentes/icones.tsx';
-import { Area, Botao, BotaoIcone, Campo, Deslizante, Entrada, Etiqueta, Interruptor, Segmentos, Selecao, cx } from '../componentes/ui.tsx';
+import { Area, Botao, BotaoIcone, Campo, Deslizante, Entrada, Etiqueta, Interruptor, Segmentos, Selecao } from '../componentes/ui.tsx';
 import { abrirJanela, anotar, avisar, copiaDeSeguranca, editar, editarProduto, irPara, loja, usar } from '../nucleo/estado.ts';
 import { raso } from '../nucleo/loja.ts';
 import { enderecoDaMidia } from '../nucleo/som.ts';
@@ -33,13 +35,18 @@ function Lista({ titulo, dica, itens, mudar, mover, rotuloMover, vazio }: { titu
   return <div className="ficha-lista"><h3>{titulo}</h3><p className="dica">{dica}</p><ul>{itens.map((x) => <li key={x.id}><Area rows={1} aria-label={titulo} value={x.texto} placeholder={vazio} onChange={(e) => mudar(itens.map((y) => (y.id === x.id ? { ...y, texto: e.target.value } : y)), x.id)} /><BotaoIcone icone="trocar" rotulo={rotuloMover} tam={17} onClick={() => mover(x)} /><BotaoIcone icone="fechar" rotulo="Remover" tam={17} onClick={() => mudar(itens.filter((y) => y.id !== x.id))} /></li>)}</ul><button type="button" className="acrescentar" onClick={() => mudar([...itens, { id: novoId('it'), texto: '' }])}><Icone nome="mais" tam={17} />Acrescentar</button></div>;
 }
 
+/** Mostra a peça animada fazendo a função, desenhada pelo mesmo motor do vídeo. */
+function AmostraPeca({ p, f }: { p: Produto; f: Funcao }) {
+  const dados = useMemo(() => { const params = { funcaoId: f.id }, duracao = 4, projeto = { ...projetoVazio(), produtos: [{ ...p, recorteId: undefined, midias: [] }] }, versao: Versao = { id: `am-${f.id}`, produtoId: p.id, nome: '', formato: 'B', modoVoz: 'narrador', arco: '', semente: 1, elenco: [], narrador: { id: '', velocidade: 1, tom: 1 }, legendas: { ...legendasDo('B'), ativas: false }, trilhas: trilhasDo('B'), musica: '', resumo: { quem: '', contexto: '', acao: '', desfecho: '' }, mostrarAvisoSimulacao: false, duracaoAlvo: duracao, cenas: [cenaVazia({ duracao, visual: { tipo: 'animacao', acao: 'claro', cenario: 'sala', params }, marcas: DEFINICOES.claro.marcas([[0.4, 1.4]], duracao, params) })] }; return { projeto, versao }; }, [p.peca, p.id, f.id, f.mecanismo, f.demonstracao]);
+  return <Quadro {...dados} t={3.2} larg={96} avisos={false} legendas={false} />;
+}
 const valorDe = (d: Demonstracao) => (d.tipo === 'peca' ? `peca:${d.peca}` : d.tipo === 'pendente' ? 'pendente' : `${d.tipo}:${d.midiaId}`);
 function LinhaFuncao({ p, f }: { p: Produto; f: Funcao }) {
   const pid = usar((e) => e.projeto.id), midias = usar((e) => e.projeto.midias.filter((m) => m.estado === 'pronta' && (p.midias.includes(m.id) || m.id === p.recorteId) && m.tipo !== 'audio'), raso), d = f.demonstracao, m = midias.find((x) => x.id === d.midiaId), move = PRECISA_MOVER.has(f.mecanismo), peca = pecaInfo(p.peca);
   const mudar = (g: (x: Funcao) => Funcao, junta?: string) => editarProduto(p.id, 'função editada', (x) => ({ ...x, funcoes: x.funcoes.map((y) => (y.id === f.id ? g(y) : y)) }), junta), servePeca = peca && (peca.mecanismos.includes(f.mecanismo) || !move), fraca = d.tipo === 'foto' && move, foto = midias.find((x) => x.id === p.recorteId) ?? midias.find((x) => x.tipo === 'imagem');
   const estado = d.tipo === 'peca' ? <Etiqueta icone="cena">Simulação ilustrada</Etiqueta> : d.tipo === 'pendente' || fraca ? <Etiqueta tom="alerta" icone="alerta">Falta um clipe</Etiqueta> : <Etiqueta tom="certo" icone="certo">{d.tipo === 'clipe' ? 'Gravação real' : 'Foto real'}</Etiqueta>;
   return <li className="funcao">
-    <span className="funcao-img">{m?.miniatura ? <img src={enderecoDaMidia(pid, m.miniatura)} alt="" /> : <Icone nome={d.tipo === 'peca' ? 'cena' : d.tipo === 'pendente' ? 'camera' : 'foto'} tam={24} />}</span>
+    <span className="funcao-img">{m?.miniatura ? <img src={enderecoDaMidia(pid, m.miniatura)} alt="" /> : d.tipo === 'peca' ? <AmostraPeca p={p} f={f} /> : <Icone nome={d.tipo === 'pendente' ? 'camera' : 'foto'} tam={24} />}</span>
     <div className="funcao-corpo"><Entrada aria-label="O que o objeto faz" placeholder="abre pela dobradiça" value={f.texto} onChange={(e) => { const texto = e.target.value, mecanismo = mecanismoDe(texto); mudar((x) => ({ ...x, texto, mecanismo, demonstracao: x.mecanismo !== mecanismo ? sugerirDemonstracao(mecanismo, p.peca, midias) : x.demonstracao }), `fn-${f.id}`); }} />
       <Selecao aria-label="Como mostrar" value={valorDe(d)} onChange={(e) => { const [tipo, id] = e.target.value.split(':'); mudar((x) => ({ ...x, demonstracao: tipo === 'peca' ? { tipo: 'peca', peca: id } : tipo === 'pendente' ? { tipo: 'pendente' } : { tipo: tipo as 'foto' | 'clipe', midiaId: id, ponto: x.demonstracao.ponto } })); }}>
         {servePeca && <option value={`peca:${p.peca}`}>Peça animada: {peca.nome.toLowerCase()}</option>}{midias.filter((x) => x.tipo === 'video').map((x) => <option key={x.id} value={`clipe:${x.id}`}>Clipe: {x.nome}</option>)}{midias.filter((x) => x.tipo === 'imagem').map((x) => <option key={x.id} value={`foto:${x.id}`}>Foto: {x.nome}</option>)}{d.tipo === 'peca' && !servePeca && <option value={`peca:${d.peca}`}>Peça animada</option>}<option value="pendente">Vou gravar depois</option>
@@ -90,4 +97,3 @@ export function Ficha() {
   const produtos = usar((e) => e.projeto.produtos), lista = produtos.length ? produtos : [];
   return <main className="ficha"><div className="ficha-titulo"><h1>Ficha</h1><p>Confira antes de criar. O que está em “informou” pode ser dito no vídeo; o que está em “ideias” só inspira a cena.</p></div><div className="ficha-produtos">{lista.map((p, i) => <CartaoProduto key={p.id} p={p} n={i} total={lista.length} />)}{!lista.length && <Botao onClick={() => anotar((p) => ({ ...p, produtos: [criarProduto({ nome: '' }, '')] }))}>Começar uma ficha em branco</Botao>}<OutroProduto /></div><Ajustes /></main>;
 }
-void maiuscula; void projetoVazio; void cx;

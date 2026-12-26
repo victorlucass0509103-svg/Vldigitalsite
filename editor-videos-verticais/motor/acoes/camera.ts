@@ -10,12 +10,12 @@ import { type AcaoDef, L, MAO_DO, type Palco, abrir, brilhos, colocar, encenar, 
 
 export type Gesto = 'caneca' | 'pano' | 'planta' | 'notebook' | 'bolsa' | 'compras';
 export const GESTOS: Record<Gesto, { nome: string; faz: string; larga: string; fecha: string; objeto: string }> = {
-  caneca: { nome: 'tomando café', faz: 'toma um gole de café', larga: 'coloca a caneca de lado', fecha: 'pega a caneca outra vez e dá um gole', objeto: 'caneca' },
-  pano: { nome: 'dobrando roupa', faz: 'dobra uma camiseta', larga: 'coloca a camiseta dobrada de lado', fecha: 'pega a próxima camiseta', objeto: 'camiseta dobrada' },
-  planta: { nome: 'regando a planta', faz: 'rega uma planta', larga: 'para de regar e apoia o regador', fecha: 'volta a regar a planta', objeto: 'planta e regador' },
-  notebook: { nome: 'fechando o notebook', faz: 'digita no notebook', larga: 'fecha a tampa', fecha: 'abre o notebook de novo', objeto: 'notebook' },
-  bolsa: { nome: 'procurando na bolsa', faz: 'procura alguma coisa na bolsa', larga: 'desiste e afasta a bolsa', fecha: 'tira a chave da bolsa', objeto: 'bolsa' },
-  compras: { nome: 'guardando as compras', faz: 'tira um pão da sacola', larga: 'coloca o pão de lado', fecha: 'pega o pão e dá uma mordida', objeto: 'pão' },
+  caneca: { nome: 'tomando café', faz: 'toma um gole de café', larga: 'coloca a caneca de lado', fecha: 'pega a caneca outra vez e dá um gole', objeto: 'a caneca' },
+  pano: { nome: 'dobrando roupa', faz: 'dobra uma camiseta', larga: 'coloca a camiseta dobrada de lado', fecha: 'pega a próxima camiseta', objeto: 'a camiseta dobrada' },
+  planta: { nome: 'regando a planta', faz: 'rega uma planta', larga: 'para de regar e apoia o regador', fecha: 'volta a regar a planta', objeto: 'a planta' },
+  notebook: { nome: 'fechando o notebook', faz: 'digita no notebook', larga: 'fecha a tampa', fecha: 'abre o notebook de novo', objeto: 'o notebook' },
+  bolsa: { nome: 'procurando na bolsa', faz: 'procura alguma coisa na bolsa', larga: 'desiste e afasta a bolsa', fecha: 'tira a chave da bolsa', objeto: 'a bolsa' },
+  compras: { nome: 'guardando as compras', faz: 'tira um pão da sacola', larga: 'coloca o pão de lado', fecha: 'pega o pão e dá uma mordida', objeto: 'o pão' },
 };
 const gestoDe = (q: { cena: { visual: unknown } }) => ((q.cena.visual as { params: { gesto?: Gesto } }).params.gesto ?? 'caneca');
 const B = p(540, 1132), K = 1.24, LADO = p(224, 1212);

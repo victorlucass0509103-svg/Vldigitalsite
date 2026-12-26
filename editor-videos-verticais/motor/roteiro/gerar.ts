@@ -94,7 +94,7 @@ function fazerCena(b: Esboco, fb: Fabrica, i: number): Cena {
     simulacao: !!fn && dem?.tipo === 'peca',
   });
   if (fn && dem?.tipo === 'clipe' && dem.midiaId) { const m = fb.midias.find((z) => z.id === dem.midiaId), max = m?.duracao ?? duracao; cena = { ...cena, visual: { tipo: 'clipe', midiaId: dem.midiaId, de: 0, quadro: { x: 0, y: 0, zoom: 1 }, volume: 0 }, efeitos: [], ambiente: set.ambiente, duracao: Math.max(noQuadro(Math.min(max, duracao)), noQuadro(t + 0.2)), simulacao: false }; }
-  else if (fn && (dem?.tipo === 'pendente' || !dem || (dem.tipo === 'foto' && PRECISA_MOVER.has(fn.mecanismo)))) cena = { ...cena, visual: { tipo: 'aguardando', acao: b.acao, cenario: b.cen, params, motivo: `falta um clipe mostrando ${o}: ${info.funcao}` }, simulacao: false };
+  else if (fn && (dem?.tipo === 'pendente' || !dem || (dem.tipo === 'foto' && PRECISA_MOVER.has(fn.mecanismo)))) cena = { ...cena, visual: { tipo: 'aguardando', acao: b.acao, cenario: b.cen, params, motivo: `grave ou importe um clipe mostrando que ${minuscula(info.frase)}` }, simulacao: false };
   // aproxima do tempo previsto para o momento da história
   return cena.visual.tipo === 'clipe' ? cena : definirDuracao({ cenas: [cena] } as unknown as Versao, cena.id, Math.max(duracao, Math.min(b.alvo, natural * 1.34))).versao.cenas[0];
 }
@@ -136,9 +136,9 @@ function montarB(a: ArcoB, fb: Fabrica, modo: ModoVoz, fs: Funcao[]): Cena[] {
 }
 function montarC(a: ArcoC, fb: Fabrica): Cena[] {
   const g = GESTOS[a.gesto], params = { gesto: a.gesto }, tom: [Esboco, number, string][] = [
-    [{ papel: 'gancho', titulo: `Tomada 1: ${g.nome}`, acao: 'c-acao', cen: a.cenario, linhas: a.t1.map((t) => `D|${t}`), params, alvo: 6, ini: 3.3, fim: 0.2 }, 6, 'aguardando o clipe da tomada 1'],
-    [{ papel: 'demonstração', titulo: 'Tomada 2: o objeto na mão', acao: 'c-produto', cen: a.cenario, linhas: [`D|${a.t2}`, 'D|{F1}'], params: { ...params, funcaoId: fb.c.f1.id }, alvo: 7, ini: 0.6, gaps: 0.7, fim: 0.3 }, 7, 'aguardando o clipe da tomada 2'],
-    [{ papel: 'desfecho', titulo: 'Tomada 3: aproxima e fecha', acao: 'c-fecha', cen: a.cenario, linhas: ['D|{F2}', `D|*${a.fecho}`], params: { ...params, funcaoId: fb.c.f2.id }, alvo: 6, ini: 0.9, gaps: 1, fim: 0.3 }, 6, 'aguardando o clipe da tomada 3'],
+    [{ papel: 'gancho', titulo: `Tomada 1: ${g.nome}`, acao: 'c-acao', cen: a.cenario, linhas: a.t1.map((t) => `D|${t}`), params, alvo: 6, ini: 3.3, fim: 0.2 }, 6, 'grave a tomada 1 ou importe o arquivo'],
+    [{ papel: 'demonstração', titulo: 'Tomada 2: o objeto na mão', acao: 'c-produto', cen: a.cenario, linhas: [`D|${a.t2}`, 'D|{F1}'], params: { ...params, funcaoId: fb.c.f1.id }, alvo: 7, ini: 0.6, gaps: 0.7, fim: 0.3 }, 7, 'grave a tomada 2 ou importe o arquivo'],
+    [{ papel: 'desfecho', titulo: 'Tomada 3: aproxima e fecha', acao: 'c-fecha', cen: a.cenario, linhas: ['D|{F2}', `D|*${a.fecho}`], params: { ...params, funcaoId: fb.c.f2.id }, alvo: 6, ini: 0.9, gaps: 1, fim: 0.3 }, 6, 'grave a tomada 3 ou importe o arquivo'],
   ];
   return tom.map(([b, dur, motivo], i) => {
     const c = fazerCena(b, fb, i), linhas = c.falas.length, ult = c.falas[linhas - 1], sobra = Math.max(0, dur - 0.35 - (ult.inicio + ult.duracao));
