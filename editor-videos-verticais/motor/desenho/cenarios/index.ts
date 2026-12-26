@@ -1,5 +1,5 @@
 // Cenários originais. Todos têm a mesma mesa em primeiro plano, então objetos e mãos não mudam de lugar entre planos.
-import { type Ctx, type Traco, alfa, brilho, clarear, comEstado, elipse, escurecer, p, pintar, poligono, retangulo, sombraChao } from '../base.ts';
+import { type Ctx, type Traco, alfa, brilho, comEstado, elipse, escurecer, p, pintar, poligono, retangulo } from '../base.ts';
 import type { Camera, Quadro } from '../palco.ts';
 import { MESA, cozinhaFundo, luminaria, mesaCozinha } from './cozinha.ts';
 import { almofada, atmosfera, fino, janela, livrosEmPe, mesaFrente, parede, piso, planta, prateleira, quadro, relogioParede, sofa } from './moveis.ts';
@@ -91,7 +91,6 @@ function varandaBase(q: Quadro, cam: Camera) {
   atmosfera(ctx, tr, '#fff2c4', 860);
 }
 
-const comum = (tr: Traco) => ({ F: MESA.fundo, R: MESA.frente, B: MESA.borda, tr });
 export const CENARIOS: Cenario[] = [
   {
     id: 'cozinha', nome: 'Cozinha', ambiente: 'ambiente-cozinha', luz: 'luz de dia pela janela ao fundo e luz quente de uma luminária sobre a mesa', descricao: 'cozinha de casa com parede verde-água, azulejo creme, janela com cortina coral e mesa de madeira com toalha quadriculada clara',
@@ -126,4 +125,3 @@ export const CENARIOS: Cenario[] = [
 ];
 export const cenario = (id: string): Cenario => CENARIOS.find((c) => c.id === id) ?? CENARIOS[0];
 export { frenteFolhas };
-void clarear; void sombraChao;

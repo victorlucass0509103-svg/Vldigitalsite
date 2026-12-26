@@ -107,7 +107,7 @@ const nomes = (x: Pessoa | undefined, modo: ModoVoz) => (modo === 'direta' ? x?.
 
 function montarA(base: ArcoA, fb: Fabrica, modo: ModoVoz, fs: Funcao[], variacao = 0): Cena[] {
   const a: ArcoA = variacao % 2 ? { ...base, ...base.alt, testes: base.testes.map((x) => (x + 3 + variacao) % TESTES.length) } : base;
-  const chao = fb.c.p.porte === 'chao', g = (f: Falas) => modoDas(f, modo, chao), [f1, f2] = [fb.c.f1, fb.c.f2], testes = fs.length > 1 ? fs.slice(0, 3) : [f1, f1], r: Esboco[] = [
+  const chao = fb.c.p.porte === 'chao', g = (f: Falas) => modoDas(f, modo, chao), { f1 } = fb.c, testes = fs.length > 1 ? fs.slice(0, 3) : [f1, f1], r: Esboco[] = [
     { papel: 'gancho', titulo: a.gancho.acao === 'improviso' ? 'A gambiarra cai' : 'Alguém interrompe', acao: a.gancho.acao, cen: a.cenario, linhas: g(a.gancho), params: a.gancho.acao === 'improviso' ? { improviso: fb.c.imp } : { variante: a.gancho.variante ?? 0 }, alvo: 7, ini: a.gancho.acao === 'improviso' ? 0.25 : 0.4 },
     ...testes.map((fn, i): Esboco => ({ papel: 'teste', titulo: `Teste ${i + 1}: ${fn.texto}`, acao: 'testa', cen: a.cenario, fn, linhas: g(!i && a.gancho.acao === 'improviso' ? APRESENTA : fs.length > 1 || !i ? TESTES[a.testes[i % a.testes.length]] : REPETE), alvo: testes.length > 2 ? 7.4 : 8.4 })),
     { papel: 'reação', titulo: 'Reclama sem soltar', acao: 'conversa', cen: a.cenario, linhas: g(a.duvida), alvo: testes.length > 2 ? 6.2 : 7.4 },
@@ -117,7 +117,6 @@ function montarA(base: ArcoA, fb: Fabrica, modo: ModoVoz, fs: Funcao[], variacao
     { papel: 'volta', titulo: 'Cadê?', acao: 'sumiu', cen: a.cenario, linhas: g(a.volta), alvo: 5.4, ini: 0.85 },
     { papel: 'desfecho', titulo: a.nome, acao: a.final.acao, cen: a.cenario, linhas: g(a.final), params: { ...(a.final.placa ? { placa: a.final.placa } : {}), ...(a.final.bilhete ? { bilhete: a.final.bilhete } : {}), ...(a.final.quem ? { quem: a.final.quem } : {}) }, alvo: 5.8, ini: modo === 'dialogo' ? 1.35 : 0.6, fim: 1.3 },
   ];
-  void f2;
   return r.map((b, i) => fazerCena(b, fb, i)).map((c) => (c.papel === 'detalhe' ? { ...c, simulacao: fs.some((f) => f.demonstracao.tipo === 'peca') } : c));
 }
 function montarB(a: ArcoB, fb: Fabrica, modo: ModoVoz, fs: Funcao[]): Cena[] {

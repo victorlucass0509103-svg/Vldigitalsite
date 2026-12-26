@@ -19,4 +19,3 @@ export default async function () {
     igual(e.erros, [], 'nenhum erro');
   } finally { await e.fechar(); }
 }
-void criarVersoes;

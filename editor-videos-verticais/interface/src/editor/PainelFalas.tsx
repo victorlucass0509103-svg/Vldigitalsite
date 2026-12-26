@@ -9,7 +9,7 @@ import { mostrarFala, ouvirFala } from '../nucleo/acoes.ts';
 import { abrirJanela, avisar, falhou, guardarMidia, loja, naVersao, usar } from '../nucleo/estado.ts';
 import { enviarArquivo, escolherArquivos } from '../nucleo/envios.ts';
 import { enderecoDaMidia, ouvirSom } from '../nucleo/som.ts';
-import { faltaVoz, gerarVozes, haVoz, pararLote, pedirVoz, usarVozes, vozPara } from '../nucleo/vozes.ts';
+import { faltaVoz, gerarVozes, pararLote, pedirVoz, usarVozes, vozPara } from '../nucleo/vozes.ts';
 
 const ORIGEM = { 'sem-voz': 'Sem voz', gravada: 'Gravada', importada: 'Importada', sintese: 'Voz gerada', clipe: 'Voz do clipe' } as const;
 function LinhaFala({ v, c, f, sel }: { v: Versao; c: Cena; f: Fala; sel: boolean }) {
@@ -45,4 +45,3 @@ export function PainelFalas({ v }: { pr: Projeto; v: Versao }) {
       {falta > 0 && temSistema && <Interruptor rotulo="Ler com a voz do sistema" dica="Só para ouvir o ritmo na prévia. Esta voz não entra no arquivo final." ligado={sistema} mudar={(vozDoSistema) => loja.mudar({ vozDoSistema })} />}</aside>
   </div>;
 }
-void haVoz;

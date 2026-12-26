@@ -6,7 +6,7 @@ import { instrucoesDaCena } from '../../../motor/instrucoes.ts';
 import type { Cena, Direcao, Enquadramento, Midia, Projeto, Versao, Visual } from '../../../motor/tipos.ts';
 import { Icone } from '../componentes/icones.tsx';
 import { Area, Botao, Campo, Deslizante, Entrada, Etiqueta, Interruptor, Segmentos, Selecao, copiarTexto, seg } from '../componentes/ui.tsx';
-import { executar, mostrarCena, usarNaCena } from '../nucleo/acoes.ts';
+import { usarNaCena } from '../nucleo/acoes.ts';
 import { abrirJanela, avisar, naVersao, usar } from '../nucleo/estado.ts';
 import { emOrdem, enviarVarios, escolherArquivos } from '../nucleo/envios.ts';
 import { distribuirClipes } from '../nucleo/acoes.ts';
@@ -62,4 +62,3 @@ export function PainelCena({ pr, v }: { pr: Projeto; v: Versao }) {
     <Direcionar v={v} c={c} />
   </div>;
 }
-void executar; void mostrarCena;

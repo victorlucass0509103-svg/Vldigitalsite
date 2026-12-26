@@ -5,8 +5,7 @@ import type { Improviso } from '../roteiro/categorias.ts';
 import { gotas, impacto } from '../desenho/objetos.ts';
 import { cameras, rosto } from '../desenho/palco.ts';
 import { ANTES, PRONTO, demonstrar } from '../desenho/pecas.ts';
-import { type AcaoDef, L, SOM_DO, abrir, apontar, brilhos, cam, cintura, colocar, cruzados, descanso, encenar, gesto, levar, pessoa, pontos, produto, sinal } from './comum.ts';
-import { quebrar } from './duplas.ts';
+import { type AcaoDef, L, SOM_DO, abrir, brilhos, cam, cintura, colocar, cruzados, descanso, encenar, gesto, levar, pessoa, pontos, produto } from './comum.ts';
 
 type Par<T> = { params: T };
 const par = <T,>(q: { cena: { visual: unknown } }) => (q.cena.visual as Par<T>).params;
@@ -99,7 +98,7 @@ const gaveta: AcaoDef = {
   marcas: (l, d) => { const a = Math.max(0.5, L(l, 0)[0] + 0.15); return { abre: a, sai: a + 0.85, entrega: Math.min(d - 1.2, l[1] ? l[1][0] : a + 1.7) }; }, sons: () => [{ som: 'gaveta-abre', marca: 'abre', volume: 0.8 }, { som: 'brilho', marca: 'sai', volume: 0.5 }, { som: 'pousa-suave', marca: 'entrega', em: 0.3, volume: 0.55 }],
   direcao: (f) => f.grande ? ({ plano: 'Plano aberto da sala com o objeto coberto por um pano.', movimentos: [`${f.dir} segura a ponta do pano.`, `${f.dir} puxa o pano de uma vez.`, `${f.o} aparece no centro.`, `${f.esq} se inclina para ver.`], olhar: 'Os dois olham para o centro.', maos: `${f.dir} mantém o pano na mão.`, objetoNoInicio: 'Coberto por um pano.', objetoNoFim: `${f.o} descoberto no centro.`, posicaoFinal: `${f.dir} com o pano no braço.` }) : ({ plano: 'Plano fechado na gaveta; a câmera sobe junto com o objeto até mostrar os dois.', movimentos: [`${f.dir} puxa a gaveta pelo puxador.`, `${f.o} sai de dentro da gaveta na mão de ${f.dir}.`, `${f.dir} coloca ${f.o} na frente de ${f.esq}.`], olhar: `${f.esq} olha para a gaveta e depois para o objeto.`, maos: `${f.dir} segura ${f.o} pela lateral até encostar na mesa.`, objetoNoInicio: 'Dentro da gaveta.', objetoNoFim: `${f.o} sobre a mesa, no centro.`, posicaoFinal: `${f.dir} com a mão ainda ${f.no}.` }),
   desenhar(q) {
-    const P = abrir(q), { ctx, tr, t } = q, ab = P.m('abre', 0.7), sa = P.m('sai', 1.5), en = P.m('entrega', 2.5), k = faixa(t, ab, ab + 0.6, sai), dD = descanso(P, P.D), m = P.mec;
+    const P = abrir(q), { ctx, tr, t } = q, ab = P.m('abre', 0.7), sa = P.m('sai', 1.5), en = P.m('entrega', 2.5), k = faixa(t, ab, ab + 0.6, sai), dD = descanso(P, P.D);
     if (P.grande) {
       const pux = faixa(t, sa - 0.25, sa + 0.25, sai), c = colocar(P), ps = pontos(P, c), mao = levar(p(ps.topo.x + 90, ps.topo.y + 60), p(P.D.x - 40, P.D.y - 260), pux, 60);
       const dir = pessoa(P, P.idD, { ...P.D, giro: -0.5, inclina: chaves(t, [[0, 0], [ab, -0.12], [sa + 0.2, 0.08, sai], [sa + 0.7, 0]]), olharPara: ps.centro, expr: rosto(t, [0, 'convencida'], [sa, 'feliz', 0.2]), e: { alvo: t < ab ? levar(dD.e.alvo, p(ps.topo.x + 90, ps.topo.y + 60), faixa(t, 0.1, ab)) : mao, mao: 'punho', dobra: -1 }, d: dD.d }), esq = pessoa(P, P.idE, { ...P.E, giro: 0.5, inclina: chaves(t, [[sa, 0], [sa + 0.2, -0.06, sai], [en, 0.1]]), olharPara: ps.centro, expr: rosto(t, [0, 'sem_graca'], [ab, 'pensativa'], [sa + 0.05, 'surpresa', 0.12]), ...descanso(P, P.E) });
@@ -119,7 +118,6 @@ const gaveta: AcaoDef = {
       },
       objetos: () => { if (t >= sa) produto(P, c, pousa); }, frente: () => { if (t > en + 0.25) brilhos(q, ps.centro.x, ps.centro.y, 150, 170, en + 0.3); },
     });
-    void m; void SOM_DO;
   },
 };
 
@@ -148,13 +146,11 @@ const troca: AcaoDef = {
   marcas: (l, d) => { const u = l[l.length - 1]; return { frase: u ? u[0] : d * 0.4, segura: u ? Math.min(d - 0.6, u[1] + 0.08) : d * 0.7 }; }, sons: () => [{ som: 'acerto', marca: 'frase', em: -0.15, volume: 0.35 }, { som: 'ba-dum-tss', marca: 'segura', em: 0.12, volume: 0.45 }],
   direcao: (f) => ({ plano: 'Mesmo enquadramento da apresentação, com os papéis invertidos; a câmera segura a última expressão.', movimentos: [`${f.esq} anota tudo em um caderno, inclinado para a frente.`, `${f.dir} coloca as mãos na cintura, como ${f.esq} fez no começo.`, `${f.dir} repete a frase do começo.`, 'Silêncio. Ninguém se mexe por um segundo.'], olhar: `${f.dir} olha para o alto, orgulhoso; ${f.esq} olha para ${f.dir}.`, maos: `${f.esq} segura o caderno e o lápis.`, objetoNoInicio: `${f.o} entre os dois.`, objetoNoFim: `${f.o} entre os dois.`, posicaoFinal: `${f.dir} de peito estufado e ${f.esq} de boca fechada.` }),
   desenhar(q) {
-    const P = abrir(q), { ctx, tr, t } = q, fr = P.m('frase', 2), se = P.m('segura', 3.6), c = colocar(P, PRONTO, P.grande ? P.lugar : p(P.lugar.x + 20, P.lugar.y)), ps = pontos(P, c), k = faixa(t, fr - 0.5, fr - 0.15, passa), ci = cintura(P.D, P.esc), dD = descanso(P, P.D), escr = (1 - faixa(t, fr - 0.1, fr + 0.1)) * Math.sin(t * 17) * 7, cad = p(P.E.x + 64 * P.esc, P.E.y - 150 * P.esc);
+    const P = abrir(q), { ctx, tr, t } = q, fr = P.m('frase', 2), se = P.m('segura', 3.6), c = colocar(P, PRONTO, P.grande ? P.lugar : p(P.lugar.x + 20, P.lugar.y)), k = faixa(t, fr - 0.5, fr - 0.15, passa), ci = cintura(P.D, P.esc), dD = descanso(P, P.D), escr = (1 - faixa(t, fr - 0.1, fr + 0.1)) * Math.sin(t * 17) * 7, cad = p(P.E.x + 64 * P.esc, P.E.y - 150 * P.esc);
     const dir = pessoa(P, P.idD, { ...P.D, giro: chaves(t, [[0, -0.45], [fr - 0.3, -0.25]]), inclina: chaves(t, [[0, -0.04], [fr - 0.15, 0.1, passa], [se, 0.07]]), nuque: chaves(t, [[0, 0.1], [fr - 0.15, -0.36], [se, -0.28]]), amassa: chaves(t, [[fr - 0.4, 0], [fr - 0.18, -0.08, sai], [fr + 0.2, -0.03]]), olharPara: t < fr - 0.3 ? p(P.E.x, P.E.y - 380) : undefined, olhar: p(-0.3, -0.45), expr: rosto(t, [0, 'neutra'], [fr - 0.3, 'convencida', 0.25], [se, 'satisfeita', 0.25]), e: k > 0 ? { ...ci.e, alvo: levar(dD.e.alvo, ci.e.alvo, k) } : dD.e, d: k > 0 ? { ...ci.d, alvo: levar(dD.d.alvo, ci.d.alvo, k) } : dD.d });
     const esq = pessoa(P, P.idE, { ...P.E, giro: 0.48, inclina: chaves(t, [[0, 0.12], [fr, 0.06], [se, 0.02]]), nuque: chaves(t, [[0, 0.45], [fr - 0.1, 0.45], [fr + 0.15, -0.02]]), amassa: chaves(t, [[se, 0], [se + 0.4, 0.06]]), olharPara: t < fr - 0.1 ? cad : dir.s.cabeca, expr: rosto(t, [0, 'concentrada'], [fr, 'surpresa', 0.15], [se - 0.1, 'sem_graca', 0.35]), e: { alvo: p(cad.x - 58, cad.y + 26), mao: 'borda', giro: rad(-6), dobra: 1, plano: 'corpo' }, d: { alvo: p(cad.x + 26 + escr, cad.y - 6 + escr * 0.4), mao: 'pinca', giro: rad(196), dobra: -1, plano: 'corpo' } });
     encenar(P, cameras(t, [[0, cam(P, 540, 936, 1.1)], [fr - 0.4, cam(P, 580, 926, 1.17), 0.8], [se, cam(P, 560, 910, 1.32), Math.max(1, q.dur - se)]]), { atores: [dir, esq], atras: undefined, objetos: () => { produto(P, c); }, frente: () => { comEstado(ctx, () => { ctx.translate(cad.x, cad.y); ctx.rotate(-0.08); ctx.scale(P.esc, P.esc); pintar(ctx, tr, () => retangulo(ctx, -66, -44, 128, 92, 8), '#fffaf0', { dentro: () => { ctx.strokeStyle = alfa('#7fb4d6', 0.8); ctx.lineWidth = 4; for (let y = -24; y < 44; y += 18) { ctx.beginPath(); ctx.moveTo(-54, y); ctx.lineTo(Math.min(50, -54 + ((t * 60 + y * 3) % 110)), y); ctx.stroke(); } } }); }); desenharBraco(ctx, tr, esq.s, 'e'); desenharBraco(ctx, tr, esq.s, 'd'); if (t > fr - 0.15) brilhos(q, dir.s.cabeca.x, dir.s.cabeca.y, 170, 170, fr - 0.1); } });
-    void ps;
   },
 };
 
 export const ACOES_B: AcaoDef[] = [apresenta, supera, pensa, falha, gaveta, claro, troca];
-void quebrar; void apontar;

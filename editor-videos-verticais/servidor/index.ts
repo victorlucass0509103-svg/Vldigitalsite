@@ -7,7 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { criarExemplo } from '../motor/exemplo/caneca.ts';
 import type { Projeto } from '../motor/tipos.ts';
-import { DADOS, PRONTOS, PROJETOS, RAIZ, RECURSOS, TEMP, dentro, garantirPastas, nomeDeArquivo } from './caminhos.ts';
+import { PRONTOS, PROJETOS, RAIZ, RECURSOS, TEMP, dentro, garantirPastas, nomeDeArquivo } from './caminhos.ts';
 import { caminhoFfmpeg } from './ffmpeg.ts';
 import { Fila, srtDaVersao } from './fila.ts';
 import { Rotas, type Pedido, anexo, corpoJson, json, servirArquivo } from './http.ts';
@@ -143,5 +143,4 @@ async function principal() {
   if (abrir) abrirNavegador(e.enderecos[0]);
   const sair = () => { void e.fechar().then(() => process.exit(0)); setTimeout(() => process.exit(0), 3000).unref(); }; process.on('SIGINT', sair); process.on('SIGTERM', sair); process.on('SIGHUP', sair);
 }
-void DADOS;
 if (process.argv[1] && path.resolve(process.argv[1]) === import.meta.filename) void principal();

@@ -1,6 +1,6 @@
 // As cinco cenas de “A caneca pediu demissão”. Cada movimento está preso a uma marca da cena,
 // e os sons usam as mesmas marcas: mexer na marca move imagem e áudio juntos.
-import { chaves, chavesP, elastico, entra, faixa, janela, mistura, misturaP, p, passa, rad, sai, suave, type P } from '../desenho/base.ts';
+import { chaves, chavesP, entra, faixa, janela, mistura, misturaP, p, passa, rad, sai, suave, type P } from '../desenho/base.ts';
 import { cozinhaFundo, luminaria, mesaCozinha, sombraObjeto } from '../desenho/cenarios/cozinha.ts';
 import {
   type Caneca, type Celular, type Suporte, alcaDaCaneca, batedor, caboBatedor, cenoura, cintilar, desenharCaneca, desenharCelular, desenharSuporte,
@@ -264,7 +264,7 @@ export function canecaGole(q: Quadro) {
   const { ctx, t, tr } = q;
   const pega = marca(q, 'pega', 0.55), gole = marca(q, 'gole', 1.2), fim = marca(q, 'fim_gole', 1.75), brinde = marca(q, 'brinde', 2.0);
   const s: Suporte = { abre: 1, inclina: rad(9) }, v = vistaSuporte;
-  const cel: Celular = { ...encaixeCelular(s), t: 8.4 + t * 0.2 }, topo = pontoCelular(v, cel, 0.5, 0.45);
+  const cel: Celular = { ...encaixeCelular(s), t: 8.4 + t * 0.2 };
   const bebendo = janela(t, gole - 0.22, gole, fim, fim + 0.24);
   // primeiro resolve o rosto; a caneca vai exatamente até a boca
   const corpo = {
@@ -314,6 +314,5 @@ export function canecaGole(q: Quadro) {
     desenharCaneca(ctx, tr, cn);
     if (pegou) desenharBraco(ctx, tr, b2.s, 'e', 'frente');
     for (const [dx, dy, d] of [[-92, -150, 0], [96, -128, 0.12], [70, -10, 0.24]]) cintilar(ctx, cPos.x + dx, cPos.y + dy, 30, janela(t, q.dur - 0.75 + d, q.dur - 0.62 + d, q.dur - 0.4 + d, q.dur - 0.1 + d));
-    void topo; void elastico;
   });
 }

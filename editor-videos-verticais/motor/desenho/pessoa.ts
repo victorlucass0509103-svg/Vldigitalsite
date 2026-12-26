@@ -568,7 +568,7 @@ function caminhoTronco(ctx: Ctx, m: Modelo) {
 }
 
 function roupa(ctx: Ctx, tr: Traco, m: Modelo) {
-  const { tronco: T, ombro: O, quadril: Q, barriga: B } = m.corpo, r = m.roupa;
+  const { tronco: T, ombro: O, quadril: Q } = m.corpo, r = m.roupa;
   const lin = (cor: string, w: number) => { ctx.strokeStyle = cor; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; };
   const dobra = () => {
     lin(alfa(escurecer(r.cor, 0.5), 0.5), tr.id === 'simples' ? 5 : 3);
@@ -702,12 +702,10 @@ export function desenharBraco(ctx: Ctx, tr: Traco, s: Esqueleto, qual: 'e' | 'd'
     const contM = tr.id === 'simples' ? tr.contorno : escurecer(cm, 0.45);
     if (r.manga === 'curta') {
       const fim = p(b.ombro.x + (b.cotovelo.x - b.ombro.x) * 0.5, b.ombro.y + (b.cotovelo.y - b.ombro.y) * 0.5);
-      const f = () => { ctx.beginPath(); ctx.moveTo(b.ombro.x, b.ombro.y); ctx.lineTo(fim.x, fim.y); };
       ctx.lineCap = 'butt';
       const an = Math.atan2(fim.y - b.ombro.y, fim.x - b.ombro.x), nx = -Math.sin(an), ny = Math.cos(an);
       const w0 = 27 * k, w1 = 30 * k;
       const manga = () => poligono(ctx, [p(b.ombro.x + nx * w0 - Math.cos(an) * 12 * k, b.ombro.y + ny * w0 - Math.sin(an) * 12 * k), p(fim.x + nx * w1, fim.y + ny * w1), p(fim.x - nx * w1, fim.y - ny * w1), p(b.ombro.x - nx * w0 - Math.cos(an) * 12 * k, b.ombro.y - ny * w0 - Math.sin(an) * 12 * k)], 16 * k);
-      void f;
       pintar(ctx, tr, manga, cm, { corContorno: contM, dentro: () => { if (r.tipo === 'polo') { ctx.strokeStyle = r.cor2; ctx.lineWidth = 12 * k; ctx.beginPath(); ctx.moveTo(fim.x + nx * 40 * k, fim.y + ny * 40 * k); ctx.lineTo(fim.x - nx * 40 * k, fim.y - ny * 40 * k); ctx.stroke(); } } });
     } else {
       const ang = Math.atan2(pulso.y - b.cotovelo.y, pulso.x - b.cotovelo.x);

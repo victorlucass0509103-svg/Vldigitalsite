@@ -17,4 +17,3 @@ export default async function () {
     igual((await e.api('GET', `/api/projetos/${d.id}/copias`)).length > 0, true, 'cópia de segurança antes da mudança'); igual(d.nome, 'Feira de outono', 'nome dado pela pessoa'); igual(e.erros, [], 'nenhum erro');
   } finally { await e.fechar(); }
 }
-void criarVersoes;

@@ -1,8 +1,5 @@
 // Objetos de cena desenhados do zero.
-import {
-  type Ctx, type P, type Traco, TAU, alfa, clarear, comEstado, contornar, curvaPor, elipse, escurecer, limitar,
-  mistura, p, pintar, poligono, rad, retangulo,
-} from './base.ts';
+import { type Ctx, type P, type Traco, TAU, alfa, clarear, comEstado, contornar, elipse, escurecer, limitar, mistura, p, pintar, rad, retangulo } from './base.ts';
 import { type V3, type Vista, desenharBloco, naFace, projetar, soma3, v3, vezes } from './volume.ts';
 
 const cc = (tr: Traco, cor: string, k = 0.5) => (tr.id === 'detalhado' ? escurecer(cor, k) : undefined);

@@ -1,7 +1,6 @@
 // Comandos escritos, sem internet: um conjunto conhecido de pedidos e nada de adivinhação.
 import type { Cena, EstiloLegenda, Fala, TrilhaId, Versao } from './tipos.ts';
 import { NUM_PALAVRA, ORDINAL, flexao, generoDe, lerNumero, lerOrdinal, maiuscula, normal } from './portugues.ts';
-import { temposPalavras } from './fala.ts';
 import SONS from './sons.json' with { type: 'json' };
 
 export type AcaoEditor =
@@ -57,7 +56,6 @@ export function lerSegundos(texto: string): number | null {
 
 type Achado<T> = { ok: T } | { erro: string } | null;
 const RE_CENA = new RegExp(`(?:(${ORDINAL}) cena|cena (?:numero )?(${NUM_PALAVRA}|atual|aberta|${ORDINAL}))|((?:ess|est|dess|dest|ness|nest)a cena|a cena aqui|\\ba cena\\b(?! (?:\\d|um|dois|tres)))`, 'g');
-const JUNTO = /(?:^|\s)(?:a|da|na)?\s*cena$/;
 
 function cenas(n: string, c: ContextoComando): Achado<{ cena: Cena; i: number; em: number }>[] {
   const r: Achado<{ cena: Cena; i: number; em: number }>[] = [], total = c.versao.cenas.length;
@@ -68,7 +66,6 @@ function cenas(n: string, c: ContextoComando): Achado<{ cena: Cena; i: number; e
     const cena = i ? c.versao.cenas[i - 1] : undefined;
     r.push(cena ? { ok: { cena, i: i! - 1, em: m.index } } : { erro: i ? `O vídeo tem ${total} cenas; não encontrei a cena ${i}.` : 'Selecione uma cena na linha do tempo ou diga o número dela.' });
   }
-  void JUNTO;
   return r;
 }
 interface FalaRef { fala: Fala; cena: Cena; i: number }
@@ -238,6 +235,5 @@ export function interpretar(texto: string, c: ContextoComando): Entendimento {
     if (mais || menos) return feito({ tipo: 'duracao-cena', cenaId: cena.id, segundos: Math.round(cena.duracao * (mais ? 1.2 : 0.8) * 10) / 10 }, `${mais ? 'Estiquei' : 'Encurtei'} a cena ${i + 1}.`);
     return escolha(`O que fazer com a cena ${i + 1}?`, [{ rotulo: 'Abrir a cena', acao: { tipo: 'abrir', painel: 'cena', cenaId: cena.id } }, { rotulo: 'Refazer a imagem', acao: { tipo: 'refazer-cena', cenaId: cena.id, manterVoz: true } }, { rotulo: 'Duplicar', acao: { tipo: 'duplicar-cena', cenaId: cena.id } }, { rotulo: cena.travada ? 'Destravar' : 'Travar', acao: { tipo: 'travar', cenaId: cena.id, sim: !cena.travada } }]);
   });
-  void temposPalavras;
   return nao('Este pedido ainda não está na lista de comandos do modo local.');
 }

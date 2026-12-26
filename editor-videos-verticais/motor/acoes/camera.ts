@@ -2,11 +2,11 @@
 import { minuscula } from '../portugues.ts';
 import { type P, alfa, chaves, clarear, comEstado, curvaPor, elipse, faixa, janela, mistura, p, passa, pintar, poligono, rad, retangulo, sai, sombraChao } from '../desenho/base.ts';
 import { improviso } from '../desenho/aderecos.ts';
-import { alcaDaCaneca, desenharCaneca, tigela } from '../desenho/objetos.ts';
+import { alcaDaCaneca, desenharCaneca } from '../desenho/objetos.ts';
 import { cameras, rosto } from '../desenho/palco.ts';
 import { PRONTO, demonstrar } from '../desenho/pecas.ts';
 import { pontoBoca } from '../desenho/pessoa.ts';
-import { type AcaoDef, L, MAO_DO, type Palco, abrir, brilhos, colocar, encenar, gesto, levar, pessoa, pontos, produto } from './comum.ts';
+import { type AcaoDef, L, MAO_DO, type Palco, abrir, brilhos, colocar, encenar, levar, pessoa, pontos, produto } from './comum.ts';
 
 export type Gesto = 'caneca' | 'pano' | 'planta' | 'notebook' | 'bolsa' | 'compras';
 export const GESTOS: Record<Gesto, { nome: string; faz: string; larga: string; fecha: string; objeto: string }> = {
@@ -45,7 +45,6 @@ const cAcao: AcaoDef = {
     const can = { x: pos.x, y: pos.y, escala: 1.02, giro, cafe: 0.8, alca: -1 as const, cor: '', vapor: 0, t }, mL = g === 'caneca' ? alcaDaCaneca(can) : p(pos.x - (g === 'notebook' ? 90 : 86) + mexe * 10, pos.y - (g === 'notebook' ? 20 : 40)), livreE = p(b.x - 176, 1180), livreD = p(b.x + 176, 1180), solta = faixa(t, la + 0.55, la + 0.95);
     const reg = p(b.x - 20, 960 - 10 * mexe), pes = pessoa(P, P.idE, { ...corpo, olharPara: t < ol ? pos : undefined, olhar: p(0, 0), expr: rosto(t, [0, g === 'caneca' ? 'satisfeita' : 'concentrada'], [la, 'neutra', 0.3], [ol, 'feliz', 0.3]), e: { alvo: levar(g === 'planta' ? reg : mL, livreE, solta), mao: solta > 0.4 ? 'relaxada' : g === 'caneca' ? 'segura' : 'borda', giro: solta > 0.4 ? undefined : g === 'caneca' ? giro + rad(10) : rad(10), dobra: 1, plano: 'mesa' }, d: { alvo: g === 'caneca' || g === 'planta' ? livreD : levar(p(pos.x + 92 - mexe * 10, pos.y - (g === 'notebook' ? 20 : 34)), livreD, solta), mao: solta > 0.4 || g === 'caneca' || g === 'planta' ? 'relaxada' : 'borda', giro: solta > 0.4 || g === 'caneca' || g === 'planta' ? undefined : rad(172), dobra: -1, plano: 'mesa' } });
     encenar(P, { x: 540, y: 922, z: 1.02 }, { atores: [pes], segura: solta < 0.4 && g !== 'notebook' ? (g === 'caneca' ? [[pes, 'e']] : g === 'planta' ? [[pes, 'e']] : [[pes, 'e'], [pes, 'd']]) : [], mesa: () => { if (g === 'planta') objetoGesto(P, g, pos, 0, uso); sombraChao(ctx, pos.x, 1216, 110, 28, 0.24 * k + 0.1, '#4a1f2a'); }, objetos: () => { if (g === 'planta') { const r = levar(p(reg.x + 40, reg.y + 60), LADO, k, 30), a = (1 - k) * rad(-32); comEstado(ctx, () => { ctx.translate(r.x, r.y); ctx.rotate(a); pintar(ctx, tr, () => poligono(ctx, [p(-58, -96), p(58, -96), p(70, 0), p(-70, 0)], 12), '#5ec2b7'); pintar(ctx, tr, () => poligono(ctx, [p(-60, -52), p(-148, -104), p(-140, -122), p(-52, -80)], 5), '#5ec2b7'); }); if (k < 0.1) { ctx.strokeStyle = '#8fd3ee'; ctx.lineWidth = 7; ctx.lineCap = 'round'; for (const o of [0, 1, 2]) { const y = ((t * 3 + o / 3) % 1) * 120; ctx.beginPath(); ctx.moveTo(r.x - 176 + o * 10, r.y - 36 + y); ctx.lineTo(r.x - 178 + o * 10, r.y - 12 + y); ctx.stroke(); } } } else objetoGesto(P, g, pos, giro, uso); } });
-    void tigela;
   },
 };
 
@@ -81,7 +80,6 @@ const cFecha: AcaoDef = {
     const pes = pessoa(P, P.idE, { ...corpo, olharPara: t > ap && t < vo ? ps.centro : t > ge ? alc : undefined, olhar: p(0, 0), expr: rosto(t, [0, 'feliz'], [vo + 0.2, 'convencida', 0.3], [ge + 0.45, g === 'caneca' ? 'satisfeita' : 'feliz', 0.2]), d: { alvo: levar(P0.grande ? ps.topo : p(ps.dir.x + 4, ps.dir.y + 40), p(b.x + 190, 1180), solta), mao: solta > 0.4 ? 'relaxada' : 'borda', giro: solta > 0.4 ? undefined : rad(168), dobra: 1, plano: 'mesa' }, e: { alvo: ob > 0 ? levar(p(b.x - 176, 1180), alc, ob) : levar(p(ps.esq.x - 4, ps.esq.y + 40), p(b.x - 176, 1180), solta), mao: ob > 0.7 ? (g === 'caneca' ? 'segura' : 'borda') : solta > 0.4 ? 'relaxada' : 'borda', giro: ob > 0.7 ? rad(10) : solta > 0.4 ? undefined : rad(8), dobra: 1, plano: 'mesa' } });
     encenar(P, cameras(t, [[0, { x: 540, y: 922, z: 1.02 }]]), { atores: [pes], segura: solta < 0.4 ? [[pes, 'e'], [pes, 'd']] : ob > 0.7 ? [[pes, 'e']] : [], mesa: () => { if (g !== 'caneca' || ob < 0.7) objetoGesto(P, g, oPos, oG, g === 'notebook' ? faixa(t, ge, ge + 0.5) : 0); if (solta > 0.4) produto(P, c); }, objetos: () => { if (solta <= 0.4) produto(P, c, mesa); if (g === 'caneca' && ob >= 0.7) objetoGesto(P, g, oPos, oG, 0); } });
     const f = janela(t, fo - 0.25, fo, vo - 0.15, vo + 0.05); if (f > 0) { ctx.save(); ctx.globalAlpha *= f; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 9; ctx.lineCap = 'round'; const s = 250 - 30 * faixa(t, fo - 0.2, fo + 0.25), cx = 556, cy = 900; for (const [a, d] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { ctx.beginPath(); ctx.moveTo(cx + a * s, cy + d * (s * 1.35 - 70)); ctx.lineTo(cx + a * s, cy + d * s * 1.35); ctx.lineTo(cx + a * (s - 70), cy + d * s * 1.35); ctx.stroke(); } ctx.restore(); }
-    void gesto;
   },
 };
 

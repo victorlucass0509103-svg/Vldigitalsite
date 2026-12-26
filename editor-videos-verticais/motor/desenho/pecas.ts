@@ -1,8 +1,6 @@
 // O produto em cena: foto recortada da pessoa ou peça animada com mecanismo verdadeiro.
 import type { Mecanismo } from '../tipos.ts';
-import {
-  type Ctx, type P, type Traco, TAU, alfa, brilho, clarear, comEstado, contornar, elipse, escurecer, faixa, girar, limitar, mistura, p, passa, pintar, poligono, quica, rad, retangulo, sombraChao,
-} from './base.ts';
+import { type Ctx, type P, type Traco, TAU, alfa, brilho, clarear, comEstado, elipse, escurecer, girar, limitar, mistura, p, passa, pintar, poligono, quica, rad, retangulo, sombraChao } from './base.ts';
 import { type Celular, type Tela, desenharCelular, desenharSuporte, encaixeCelular, pontoCelular, pontosSuporte, telaDo, telaReceita } from './objetos.ts';
 import type { Desenhavel, Quadro } from './palco.ts';
 import { type V3, type Vista, desenharBloco, naFace, profundidade, projetar, soma3, v3, vezes } from './volume.ts';
@@ -200,4 +198,3 @@ export function desenharProduto(q: Quadro, c: Colocado, a: Aparencia, op: { somb
 
 /** Luz circular atrás do objeto quando algo funciona. */
 export function aura(ctx: Ctx, x: number, y: number, r: number, k: number, cor = '#fff2a8') { if (k > 0) { ctx.save(); ctx.globalAlpha *= limitar(k); brilho(ctx, x, y, r * passa(limitar(k)), cor, 0.8); ctx.restore(); } }
-void contornar; void faixa;

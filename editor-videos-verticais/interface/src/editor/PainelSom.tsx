@@ -4,7 +4,6 @@ import { novoId } from '../../../motor/padroes.ts';
 import SONS from '../../../motor/sons.json' with { type: 'json' };
 import { tempoDoEfeito } from '../../../motor/tempo.ts';
 import type { Projeto, TrilhaId, Versao } from '../../../motor/tipos.ts';
-import { Icone } from '../componentes/icones.tsx';
 import { Botao, BotaoIcone, Campo, Deslizante, Selecao, cx, seg } from '../componentes/ui.tsx';
 import { cenaAtual } from '../nucleo/acoes.ts';
 import { avisar, naVersao, usar } from '../nucleo/estado.ts';
@@ -27,4 +26,3 @@ export function PainelSom({ pr, v }: { pr: Projeto; v: Versao }) {
       <div className="junto"><Selecao aria-label="Efeito para acrescentar" value={novo} onChange={(e) => { setNovo(e.target.value); void ouvirSom(url(e.target.value), 0.8); }}>{SONS.filter((s) => s.tipo === 'efeito').map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}</Selecao><Botao tam="p" icone="mais" disabled={c.travada} onClick={() => { const a = cenaAtual(), em = a?.cena.id === c.id ? tocador.tempo - a.inicio : 0; naVersao('efeito acrescentado', (y) => Ed.mudarCena(y, c.id, (z) => ({ ...z, efeitos: [...z.efeitos, { id: novoId('e'), som: novo, em: Math.max(0, em), volume: 0.8 }] }))); }}>Pôr aqui</Botao></div></section>}
   </div>;
 }
-void Icone;

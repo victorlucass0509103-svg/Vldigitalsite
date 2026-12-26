@@ -1,0 +1,12 @@
+import os from 'node:os';
+import { abrir, certo, ff, igual } from './apoio.mjs';
+export const nome = 'Celular na rede: código de acesso, câmera do aparelho, último quadro como guia e cópia sem área de transferência';
+export default async function () {
+  const ip = Object.values(os.networkInterfaces()).flat().find((i) => i?.family === 'IPv4' && !i.internal)?.address; if (!ip) { console.log('    (sem rede local neste computador)'); return; }
+  const e = await abrir({ argumentos: ['--rede'] }); try {
+    const base = `http://${ip}:${e.porta}`, p = await e.pagina({ viewport: { width: 412, height: 860 }, isMobile: true, hasTouch: true }); igual((await fetch(`${base}/api/projetos`)).status, 401, 'sem código não entra'); await p.goto(base); await p.locator('input').fill(e.codigo()); await p.locator('button').tap(); await p.waitForSelector('.pedido'); igual(await p.evaluate(() => isSecureContext), false, 'endereço sem captura direta');
+    await p.getByLabel('O que deve acontecer no vídeo?').fill('Tenho um suporte dobrável para celular. Mostre como o suporte abre.'); await p.locator('.formato').nth(2).tap(); await p.getByRole('button', { name: 'Montar a ficha' }).tap(); await p.waitForSelector('.ficha'); await p.getByRole('radio', { name: '1', exact: true }).check({ force: true }); await p.getByRole('button', { name: 'Criar versão' }).tap(); await p.waitForSelector('.proposta'); await p.getByRole('button', { name: 'Editar' }).tap(); await p.waitForSelector('.editor'); await p.locator('.abas button', { hasText: 'Cena' }).tap();
+    await p.getByRole('button', { name: 'Copiar instruções da cena' }).tap(); await p.waitForSelector('.aviso-ok'); ff('-f', 'lavfi', '-i', 'color=red:s=360x640:r=30:d=6', '-f', 'lavfi', '-i', 'sine=300:d=6', '-pix_fmt', 'yuv420p', '-c:v', 'libx264', '-preset', 'ultrafast', '-c:a', 'aac', e.novoArquivo('gravado.mp4')); await p.locator('.aguardando').getByRole('button', { name: 'Gravar' }).tap(); certo(/não está disponível neste endereço/.test(await p.locator('.gravar-video').innerText()), 'explica o bloqueio');
+    const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.getByRole('button', { name: 'Abrir a câmera do aparelho' }).tap()]); await fc.setFiles(e.novoArquivo('gravado.mp4')); await p.waitForFunction(() => /Tomada 2/.test(document.querySelector('.dialogo h2')?.textContent ?? ''), null, { timeout: 25000 }); certo(await p.getByAltText('Último quadro da tomada anterior').isVisible(), 'último quadro da tomada 1 como guia'); igual(e.erros, [], 'nenhum erro');
+  } finally { await e.fechar(); }
+}

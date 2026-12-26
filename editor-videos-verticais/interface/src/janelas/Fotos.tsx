@@ -6,7 +6,7 @@ import { Icone } from '../componentes/icones.tsx';
 import { Botao, Deslizante, Dialogo, Interruptor, Segmentos, fecharJanela } from '../componentes/ui.tsx';
 import { distribuirClipes, mostrarCena, usarNaCena } from '../nucleo/acoes.ts';
 import { api } from '../nucleo/api.ts';
-import { avisar, editar, editarProduto, falhou, guardarMidia, loja, naVersao, usar } from '../nucleo/estado.ts';
+import { avisar, editarProduto, falhou, guardarMidia, loja, naVersao, usar } from '../nucleo/estado.ts';
 import { emOrdem, enviarVarios, escolherArquivos } from '../nucleo/envios.ts';
 import { enderecoDaMidia } from '../nucleo/som.ts';
 import { novaCenaCom } from '../editor/LinhaDoTempo.tsx';
@@ -39,4 +39,3 @@ export function JanelaContinuo({ midiaId, cenas }: { midiaId: string; cenas: str
   const m = usar((e) => e.projeto.midias.find((x) => x.id === midiaId)), v = usar((e) => e.projeto.versoes.find((x) => x.id === e.projeto.versaoAberta)); if (!m || !v) return null; const alvo = v.cenas.filter((c) => cenas.includes(c.id)), tempos = alvo.map((c) => String(Math.round(c.duracao * 10) / 10).replace('.', ',')), lista = tempos.length > 1 ? `${tempos.slice(0, -1).join(', ')} e ${tempos[tempos.length - 1]}` : tempos[0];
   return <Dialogo titulo="É uma gravação só?" fechar={fecharJanela}><p>“{m.nome}” tem {String(Math.round((m.duracao ?? 0) * 10) / 10).replace('.', ',')} s e há {alvo.length} tomadas esperando.</p><div className="opcoes"><Botao tom="cheio" onClick={() => { fecharJanela(); naVersao('vídeo dividido nas tomadas', (x) => Ed.distribuirContinuo(x, m, cenas)); mostrarCena(alvo[0].id, true); }}>Dividir entre as tomadas ({lista} s)</Botao><Botao onClick={() => { fecharJanela(); usarNaCena(loja.estado.cenaId && cenas.includes(loja.estado.cenaId) ? loja.estado.cenaId : alvo[0].id, m); }}>Usar em uma cena só</Botao></div></Dialogo>;
 }
-void editar;

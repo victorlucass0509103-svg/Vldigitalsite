@@ -1,4 +1,4 @@
-import { type FormEvent, useRef, useState } from 'react';
+import { type FormEvent, useRef } from 'react';
 import { COMANDOS, type AcaoEditor, type Entendimento } from '../../../motor/comandos.ts';
 import { Icone } from '../componentes/icones.tsx';
 import { Botao, BotaoIcone, Dialogo, cx, fecharJanela } from '../componentes/ui.tsx';

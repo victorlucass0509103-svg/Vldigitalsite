@@ -1,7 +1,7 @@
 // Formato A: quem duvidava do objeto agora não quer largar.
 import { minuscula } from '../portugues.ts';
-import { type P, alfa, chaves, clarear, comEstado, elipse, entra, escurecer, faixa, janela, limitar, mistura, p, passa, pintar, quica, rad, retangulo, sai, sombraChao, suave } from '../desenho/base.ts';
-import { NOME_IMPROVISO, PEGA_IMPROVISO, estrela, improviso, seta } from '../desenho/aderecos.ts';
+import { type P, alfa, chaves, clarear, comEstado, elipse, entra, faixa, janela, limitar, mistura, p, passa, pintar, quica, rad, retangulo, sai, sombraChao, suave } from '../desenho/base.ts';
+import { PEGA_IMPROVISO, estrela, improviso, seta } from '../desenho/aderecos.ts';
 import type { Improviso } from '../roteiro/categorias.ts';
 import { desenharCelular, gotas, impacto, pontoCelular, telaDo } from '../desenho/objetos.ts';
 import { cameras, rosto } from '../desenho/palco.ts';
@@ -11,7 +11,6 @@ import {
   type AcaoDef, L, MAO_DO, ONOMATOPEIA, type Palco, SENTADO, SOM_DO, abrir, apontar, brilhos, cam, cintura, colocar, coracoes, cruzados, descanso, encenar, gesto, levar, pessoa, pontos, produto, quadrilSentado, respira, sinal,
 } from './comum.ts';
 
-const centro = (P: Palco) => (P.grande ? p(540, P.piso - 300) : p(540, 1010));
 
 // ---------- entra e interrompe ----------
 const entraInterrompe: AcaoDef = {
@@ -93,7 +92,6 @@ const improvisoCai: AcaoDef = {
       },
       tremor: 7 * janela(t, cai - 0.02, cai, cai + 0.05, cai + 0.28),
     });
-    void NOME_IMPROVISO;
   },
 };
 
@@ -108,7 +106,7 @@ const testa: AcaoDef = {
   }),
   desenhar(q) {
     const P = abrir(q), { ctx, t } = q, dv = P.m('duvida', 0.2), age = P.m('age', 1.8), pronto = P.m('pronto', 2.9), reage = P.m('reage', 3.3), mec = P.mec;
-    const outro = q.produto?.funcoes.find((f) => f.id !== P.funcao?.id && f.mecanismo === 'abrir') && mec !== 'abrir', base = { ...PRONTO, ...(P.ap.peca === 'garrafa' && mec !== 'abrir' ? { abre: 0 } : {}) }; void outro;
+    const base = { ...PRONTO, ...(P.ap.peca === 'garrafa' && mec !== 'abrir' ? { abre: 0 } : {}) };
     const k = faixa(t, age, pronto, mec === 'ligar' ? sai : suave), passou = mec === 'abrir' || mec === 'encaixar' ? passa(limitar(k)) : k;
     const senta = P.ap.peca === 'cadeira' && (mec === 'subir' || mec === 'inclinar');
     const mexe = P.ap.tipo === 'foto' ? 0 : 1, bal = P.ap.tipo === 'foto' ? janela(t, age, age + 0.4, pronto, pronto + 0.35) : 0;
@@ -226,7 +224,6 @@ const radial: AcaoDef = {
     const alvo1 = ps.acao[m1] ?? ps.centro, alvo2 = f2 ? ps.acao[m2] ?? ps.centro : p(ps.centro.x, ps.centro.y + 40), um = t < s2 || !f2, alvo = um ? alvo1 : alvo2, ent = um ? s1 : s2, dirX = alvo.x < 540 ? -1 : 1;
     const orig = p(alvo.x + dirX * 380, alvo.y - 230), kk = faixa(t, ent, ent + 0.26, passa), pul = Math.sin((t - ent) * 7) * 10 * faixa(t, ent + 0.26, ent + 0.4), of = p(limitar(orig.x, 110, 970), orig.y);
     if (t > ent) { const an = Math.atan2(alvo.y - of.y, alvo.x - of.x), pt2: P = p(alvo.x - Math.cos(an) * (26 - pul), alvo.y - Math.sin(an) * (26 - pul)); ctx.lineWidth = 9; ctx.strokeStyle = tr.contorno; elipse(ctx, alvo.x, alvo.y, 34 * kk, 34 * kk); ctx.stroke(); ctx.lineWidth = 5; ctx.strokeStyle = '#ffffff'; ctx.stroke(); seta(ctx, tr, p(of.x + Math.cos(an) * pul, of.y + Math.sin(an) * pul), pt2, kk, '#ffffff'); }
-    void clarear; void escurecer;
   },
 };
 
@@ -254,7 +251,7 @@ const sumiu: AcaoDef = {
 // ---------- corredor e porta ----------
 const PORTA = { x: 120, y: 402, w: 430, h: 940 };
 function corredor(P: Palco, luz: number, abre: number, placa?: string) {
-  const { ctx, tr, t } = P.q, det = tr.id === 'detalhado', cor = '#e9a27c'; ctx.fillStyle = cor; ctx.fillRect(-700, -600, 2480, 2000);
+  const { ctx, tr, t } = P.q, cor = '#e9a27c'; ctx.fillStyle = cor; ctx.fillRect(-700, -600, 2480, 2000);
   ctx.fillStyle = clarear(cor, 0.18); for (let x = -690; x < 1800; x += 150) ctx.fillRect(x, -600, 64, 1950); ctx.fillStyle = '#c97a5a'; ctx.fillRect(-700, 1010, 2480, 330); ctx.fillStyle = '#fff3df'; ctx.fillRect(-700, 996, 2480, 18); ctx.fillRect(-700, 1316, 2480, 26);
   const g = ctx.createLinearGradient(0, 1342, 0, 1920); g.addColorStop(0, '#9c5b44'); g.addColorStop(1, '#c48061'); ctx.fillStyle = g; ctx.fillRect(-700, 1342, 2480, 1300);
   const { x, y, w, h } = PORTA; pintar(ctx, tr, () => retangulo(ctx, x - 34, y - 34, w + 68, h + 34, 8), '#fff3df', { largura: tr.largura * 0.8 });
@@ -264,7 +261,6 @@ function corredor(P: Palco, luz: number, abre: number, placa?: string) {
   // luz por baixo da porta
   const f = luz * (0.75 + 0.25 * Math.sin(t * 9)); const lg = ctx.createLinearGradient(0, y + h - 6, 0, y + h + 150); lg.addColorStop(0, alfa('#ffe28a', 0.95 * f)); lg.addColorStop(1, alfa('#ffe28a', 0)); ctx.fillStyle = lg; ctx.beginPath(); ctx.moveTo(x + 6, y + h - 8); ctx.lineTo(x + w - 6, y + h - 8); ctx.lineTo(x + w + 90, y + h + 150); ctx.lineTo(x - 90, y + h + 150); ctx.closePath(); ctx.fill();
   if (placa) comEstado(ctx, () => { ctx.translate(x + w2 / 2, y + 236); ctx.rotate(-0.045 + Math.sin(t * 2) * 0.015); ctx.strokeStyle = '#4b3a4f'; ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(-90, -46); ctx.lineTo(0, -116); ctx.lineTo(90, -46); ctx.stroke(); ctx.font = '400 60px "Patrick Hand"'; const lw = Math.min(330, Math.max(230, ctx.measureText(placa).width + 56)); pintar(ctx, tr, () => retangulo(ctx, -lw / 2, -50, lw, 112, 10), '#fffaf0', { largura: tr.largura * 0.8 }); ctx.fillStyle = '#c23a4a'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(placa, 0, 8, lw - 34); });
-  void det;
 }
 const barulho: AcaoDef = {
   id: 'barulho', nome: 'Um barulho vem do outro cômodo', minimo: 3,
@@ -328,4 +324,3 @@ const bilhete: AcaoDef = {
 export function quebrar(s: string, n: number): string[] { const r: string[] = []; let l = ''; for (const w of s.split(' ')) { if (l && (l + ' ' + w).length > n) { r.push(l); l = w; } else l = l ? `${l} ${w}` : w; } if (l) r.push(l); return r; }
 
 export const ACOES_A: AcaoDef[] = [entraInterrompe, improvisoCai, testa, conversa, toma, esconde, radial, sumiu, barulho, flagra, disputa, bilhete];
-void centro;

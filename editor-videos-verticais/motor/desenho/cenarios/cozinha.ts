@@ -1,4 +1,4 @@
-import { type Ctx, type Traco, TAU, alfa, brilho, clarear, comEstado, contornar, curvaPor, elipse, escurecer, p, pintar, poligono, retangulo, sombraChao } from '../base.ts';
+import { type Ctx, type Traco, TAU, alfa, brilho, clarear, comEstado, elipse, escurecer, p, pintar, poligono, retangulo, sombraChao } from '../base.ts';
 
 export const MESA = { fundo: 1012, frente: 1306, borda: 44 };
 const fino = (tr: Traco, cor: string) => ({ largura: tr.id === 'simples' ? 4.5 : 2.4, corContorno: escurecer(cor, tr.id === 'simples' ? 0.42 : 0.3) });
@@ -115,7 +115,6 @@ export function mesaCozinha(ctx: Ctx, tr: Traco) {
     ctx.strokeStyle = alfa('#8a4a55', 0.16); ctx.lineWidth = 22; for (let x = -450; x < 1640; x += 220) { ctx.beginPath(); ctx.moveTo(x, R + 10); ctx.quadraticCurveTo(x + 18, topo + 160, x + 4, topo + 330); ctx.stroke(); }
     const s = ctx.createLinearGradient(0, R, 0, R + 60); s.addColorStop(0, alfa('#6b2a3a', 0.32)); s.addColorStop(1, alfa('#6b2a3a', 0)); ctx.fillStyle = s; ctx.fillRect(-560, R, 2200, 60);
   } });
-  void contornar; void curvaPor;
 }
 
 export function sombraObjeto(ctx: Ctx, x: number, y: number, larg: number, forca = 0.34) { sombraChao(ctx, x + larg * 0.12, y, larg, larg * 0.27, forca, '#5b2416'); }
