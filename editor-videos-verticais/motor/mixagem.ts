@@ -53,16 +53,19 @@ export function planoDeAudio(pr: Projeto, v: Versao): PlanoAudio {
       const g = f.volume * vol('voz'), m = f.midiaId ? ms.get(f.midiaId) : undefined;
       if (!m || f.origem === 'clipe' || g <= 0) continue;
       const de = f.corteDe ?? 0, em = c.inicio + f.inicio, sobra = Math.max(0, (m.duracao ?? de + f.duracao) - de - f.duracao);
-      eventos.push({ fonte: { tipo: 'midia', id: m.id }, trilha: 'voz', em, corteDe: de, duracao: f.duracao + Math.min(CAUDA_VOZ, sobra), laco: false, pontos: [[0, g]], entrada: 0.004, saida: 0.03 });
+      eventos.push({ fonte: { tipo: 'midia', id: m.id }, trilha: 'voz', em, corteDe: de, duracao: f.duracao + (f.continua ? 0 : Math.min(CAUDA_VOZ, sobra)), laco: false, pontos: [[0, g]], entrada: 0.004, saida: f.continua ? 0 : 0.03 });
       falas.push([em, em + f.duracao]);
     }
     for (const e of cena.efeitos) {
-      const g = e.volume * vol('efeitos'); if (g <= 0) continue;
-      eventos.push({ fonte: { tipo: 'som', id: e.som }, trilha: 'efeitos', em: c.inicio + tempoDoEfeito(cena, e), corteDe: 0, duracao: Infinity, laco: false, pontos: [[0, g]], entrada: 0, saida: 0 });
+      const g = e.volume * vol('efeitos'), em = tempoDoEfeito(cena, e); if (g <= 0 || em < 0 || em > cena.duracao) continue;
+      eventos.push({ fonte: { tipo: 'som', id: e.som }, trilha: 'efeitos', em: c.inicio + em, corteDe: 0, duracao: Infinity, laco: false, pontos: [[0, g]], entrada: 0, saida: 0 });
     }
     const u = ambientes[ambientes.length - 1];
     if (cena.ambiente && cena.visual.tipo !== 'clipe') { if (u && u.id === cena.ambiente && Math.abs(u.ate - c.inicio) < 1e-6) u.ate = c.fim; else ambientes.push({ id: cena.ambiente, de: c.inicio, ate: c.fim }); }
   }
+  // frase dividida entre duas cenas: a emenda não pode ter rampa nem repetição
+  const vz = eventos.filter((e) => e.trilha === 'voz').sort((x, y) => x.em - y.em);
+  for (let i = 1; i < vz.length; i++) { const p = vz[i - 1], q = vz[i]; if (p.fonte.id === q.fonte.id && Math.abs(p.em + p.duracao - q.em) < 1e-3 && Math.abs(p.corteDe + p.duracao - q.corteDe) < 1e-3) { p.saida = 0; q.entrada = 0; } }
   // a gravação ambiente já vem baixa; o volume da trilha é relativo a ela
   if (vol('ambiente') > 0) for (const a of ambientes) eventos.push({ fonte: { tipo: 'som', id: a.id }, trilha: 'ambiente', em: a.de, corteDe: 0, duracao: a.ate - a.de, laco: true, pontos: [[0, vol('ambiente') * 2]], entrada: 0.2, saida: 0.2 });
   if (v.musica && vol('musica') > 0 && duracao > 0) {

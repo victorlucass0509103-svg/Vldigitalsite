@@ -128,6 +128,8 @@ export interface Fala {
   blocos?: BlocoLegenda[];
   /** Marca a fala que fecha a piada. */
   piada?: boolean;
+  /** A fala segue na cena seguinte sem emenda (cena dividida no meio da frase). */
+  continua?: boolean;
   tom?: string;
 }
 
@@ -171,6 +173,8 @@ export interface Cena {
   duracao: number;
   travada: boolean;
   visual: Visual;
+  /** Parte de um movimento maior, quando a cena foi dividida ou aparada. */
+  trecho?: { de: number; total: number };
   /** Pontos de sincronia: guiam o movimento e os sons ao mesmo tempo. */
   marcas: Record<string, number>;
   falas: Fala[];

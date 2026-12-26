@@ -18,7 +18,8 @@ export function cenaEm(m: { cenas: CenaNoTempo[]; duracao: number }, t: number):
   return m.cenas[m.cenas.length - 1];
 }
 
-export const tempoDoEfeito = (c: Cena, e: Efeito) => Math.max(0, (e.marca !== undefined ? c.marcas[e.marca] ?? 0 : 0) + e.em);
+/** Marcas vivem no tempo do movimento; o resultado é o tempo dentro da cena. */
+export const tempoDoEfeito = (c: Cena, e: Efeito) => (e.marca !== undefined ? Math.max(0, (c.marcas[e.marca] ?? 0) + e.em) - (c.trecho?.de ?? 0) : Math.max(0, e.em));
 
 export interface FalaNoTempo { fala: Fala; cena: CenaNoTempo; de: number; ate: number }
 export function falasNoTempo(v: Pick<Versao, 'cenas'>): FalaNoTempo[] {

@@ -16,8 +16,10 @@ export interface Recursos {
 
 export interface Quadro {
   ctx: Ctx;
-  /** Segundos dentro da cena. */
+  /** Segundos dentro do movimento (continua de onde parou em cenas divididas). */
   t: number;
+  /** Segundos dentro da cena: tempo das falas. */
+  tl: number;
   dur: number;
   cena: Cena;
   versao: Versao;
@@ -46,7 +48,7 @@ export function vozDe(q: Quadro, quem: string): Voz {
   let boca: Boca | null = null, animo = 0;
   for (const f of q.cena.falas) {
     if (f.quem !== quem) continue;
-    const t = q.t - f.inicio;
+    const t = q.tl - f.inicio;
     boca ??= bocaEm(f, t, volumeDaFala(q.midias, f));
     animo = Math.max(animo, faixa(t, -0.12, 0.08) * (1 - faixa(t, f.duracao, f.duracao + 0.2)));
   }

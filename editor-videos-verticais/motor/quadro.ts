@@ -17,17 +17,18 @@ export function cobrir(ctx: Ctx, img: Desenhavel, x: number, y: number, zoom: nu
 
 export function desenharCena(ctx: Ctx, pr: Projeto, v: Versao, c: CenaNoTempo, t: number, recursos: Recursos, op: OpcoesQuadro = {}) {
   const { cena } = c, produto: Produto | undefined = pr.produtos.find((x) => x.id === v.produtoId), midias = mapaMidias(pr.midias);
-  const q: Quadro = { ctx, t: limitar(t, 0, cena.duracao), dur: cena.duracao, cena, versao: v, produto, midias, recursos, tr: v.formato === 'B' ? TRACO_DETALHADO : TRACO_SIMPLES };
+  const tl = limitar(t, 0, cena.duracao), tr = cena.trecho;
+  const q: Quadro = { ctx, t: tl + (tr?.de ?? 0), tl, dur: tr?.total ?? cena.duracao, cena, versao: v, produto, midias, recursos, tr: v.formato === 'B' ? TRACO_DETALHADO : TRACO_SIMPLES };
   const vis = cena.visual;
   ctx.save();
   ctx.fillStyle = '#17131c'; ctx.fillRect(0, 0, LARGURA, ALTURA);
   if (vis.tipo === 'animacao' || vis.tipo === 'aguardando') ACOES[vis.acao]?.(q);
-  else if (vis.tipo === 'clipe') { const img = recursos.clipe(vis.midiaId, vis.de + q.t); if (img) cobrir(ctx, img, vis.quadro.x, vis.quadro.y, vis.quadro.zoom); }
-  else { const img = recursos.imagem(vis.midiaId), k = suave(limitar(q.t / Math.max(0.1, q.dur))); if (img) cobrir(ctx, img, mistura(vis.de.x, vis.ate.x, k), mistura(vis.de.y, vis.ate.y, k), mistura(vis.de.zoom, vis.ate.zoom, k)); }
+  else if (vis.tipo === 'clipe') { const img = recursos.clipe(vis.midiaId, vis.de + tl); if (img) cobrir(ctx, img, vis.quadro.x, vis.quadro.y, vis.quadro.zoom); }
+  else { const img = recursos.imagem(vis.midiaId), k = suave(limitar(tl / Math.max(0.1, cena.duracao))); if (img) cobrir(ctx, img, mistura(vis.de.x, vis.ate.x, k), mistura(vis.de.y, vis.ate.y, k), mistura(vis.de.zoom, vis.ate.zoom, k)); }
   ctx.restore();
   if (vis.tipo === 'aguardando' && op.avisos !== false) { etiqueta(ctx, 'Aguardando clipe', LARGURA / 2, 246, { centro: true, tam: 40, fundo: 'rgba(255,196,46,0.95)', cor: '#231803' }); etiqueta(ctx, 'Guia ilustrado da tomada', LARGURA / 2, 322, { centro: true, tam: 26 }); }
   if (cena.simulacao && v.mostrarAvisoSimulacao && vis.tipo === 'animacao') etiqueta(ctx, 'Simulação ilustrada', 56, 190);
-  if (op.legendas !== false) desenharLegenda(ctx, v.legendas, cena.falas, q.t);
+  if (op.legendas !== false) desenharLegenda(ctx, v.legendas, cena.falas, tl);
 }
 
 /** Desenha o vídeo inteiro no instante t (segundos). */
