@@ -31,8 +31,8 @@ export async function recortar(origem: string | Buffer, o: PedidoRecorte = {}): 
     const fora = new Uint8Array(N), fila = new Int32Array(N); let a = 0, z = 0; const entra = (i: number) => { if (!fora[i]) { fora[i] = 1; fila[z++] = i; } };
     for (let i = 0; i < W; i++) { if (dist[i] < T * 1.6) entra(i); if (dist[(H - 1) * W + i] < T * 1.6) entra((H - 1) * W + i); } for (let y = 0; y < H; y++) { if (dist[y * W] < T * 1.6) entra(y * W); if (dist[y * W + W - 1] < T * 1.6) entra(y * W + W - 1); }
     while (a < z) { const i = fila[a++], px = i % W, py = (i / W) | 0; for (const [nx, ny] of [[px + 1, py], [px - 1, py], [px, py + 1], [px, py - 1]]) { if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const n = ny * W + nx; if (fora[n]) continue; const passo = Math.abs(L[n] - L[i]) * 0.8 + Math.abs(A[n] - A[i]) + Math.abs(Bb[n] - Bb[i]); if (dist[n] < T || (dist[n] < T * 1.9 && passo < 2.6)) entra(n); } }
-    // vãos internos com a mesma cor do fundo (alças, encostos)
-    if (o.furos !== false) { const vis = new Uint8Array(N); for (let i0 = 0; i0 < N; i0++) { if (fora[i0] || vis[i0] || dist[i0] >= T * 0.55) continue; const g: number[] = [i0]; vis[i0] = 1; for (let q = 0; q < g.length; q++) { const i = g[q], px = i % W; for (const n of [px + 1 < W ? i + 1 : -1, px > 0 ? i - 1 : -1, i + W, i - W]) if (n >= 0 && n < N && !vis[n] && !fora[n] && dist[n] < T * 0.75) { vis[n] = 1; g.push(n); } } if (g.length > N * 0.0022) for (const i of g) fora[i] = 1; } }
+    // vãos internos (alças, encostos): só abre o que é liso e igual ao fundo; área com impressão dentro é rótulo e fica
+    if (o.furos !== false) { const vis = new Uint8Array(N); for (let i0 = 0; i0 < N; i0++) { if (fora[i0] || vis[i0] || dist[i0] >= T * 0.55) continue; const g: number[] = [i0]; vis[i0] = 1; for (let q = 0; q < g.length; q++) { const i = g[q], px = i % W; for (const n of [px + 1 < W ? i + 1 : -1, px > 0 ? i - 1 : -1, i + W, i - W]) if (n >= 0 && n < N && !vis[n] && !fora[n] && dist[n] < T * 0.75) { vis[n] = 1; g.push(n); } } if (g.length > N * 0.0022 && vazado(g, dist, W, T)) for (const i of g) fora[i] = 1; } }
     // ilhas soltas saem; só fica o objeto (e partes grandes dele)
     const rot = new Int32Array(N), tam: number[] = [0]; for (let i0 = 0; i0 < N; i0++) { if (fora[i0] || rot[i0]) continue; const id = tam.length; const g = [i0]; rot[i0] = id; for (let q = 0; q < g.length; q++) { const i = g[q], px = i % W; for (const n of [px + 1 < W ? i + 1 : -1, px > 0 ? i - 1 : -1, i + W, i - W]) if (n >= 0 && n < N && !fora[n] && !rot[n]) { rot[n] = id; g.push(n); } } tam.push(g.length); }
     const maior = Math.max(1, ...tam); let area = 0; for (let i = 0; i < N; i++) { if (!fora[i] && tam[rot[i]] < maior * 0.03) fora[i] = 1; if (!fora[i]) { alfa[i] = 1; area++; } }
@@ -52,5 +52,12 @@ export async function recortar(origem: string | Buffer, o: PedidoRecorte = {}): 
   x.putImageData(dados, 0, 0);
   const w = x1 - x0 + 1, h = y1 - y0 + 1, s = createCanvas(w, h); s.getContext('2d').drawImage(c, x0, y0, w, h, 0, 0, w, h);
   return { png: s.toBuffer('image/png'), largura: w, altura: h, confianca: Math.round(confianca * 100) / 100, aviso };
+}
+/** Um vão de verdade repete o fundo e não tem nada desenhado por dentro. */
+function vazado(g: number[], dist: Float32Array, W: number, T: number): boolean {
+  let s = 0, x0 = 1e9, x1 = 0, y0 = 1e9, y1 = 0; for (const i of g) { s += dist[i]; const px = i % W, py = (i / W) | 0; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; }
+  if (s / g.length > T * 0.32) return false; const w = x1 - x0 + 3, h = y1 - y0 + 3, m = new Uint8Array(w * h); for (const i of g) m[(((i / W) | 0) - y0 + 1) * w + (i % W) - x0 + 1] = 1;
+  const f = [0]; m[0] = 2; for (let q = 0; q < f.length; q++) { const i = f[q], px = i % w; for (const n of [px + 1 < w ? i + 1 : -1, px > 0 ? i - 1 : -1, i + w, i - w]) if (n >= 0 && n < w * h && !m[n]) { m[n] = 2; f.push(n); } }
+  let ilhas = 0; for (const v of m) if (!v) ilhas++; return ilhas < g.length * 0.004;
 }
 function mediaRgb(d: Uint8ClampedArray, ix: number[]) { const s = [0, 0, 0]; for (const i of ix) for (let k = 0; k < 3; k++) s[k] += d[i * 4 + k]; return s.map((v) => v / Math.max(1, ix.length)); }

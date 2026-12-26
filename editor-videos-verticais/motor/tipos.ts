@@ -95,6 +95,8 @@ export interface Produto {
   midias: string[];
   recorteId?: string;
   peca?: string;
+  /** Cor principal da peça desenhada, para lembrar o produto real. */
+  cor?: string;
 }
 
 export interface VozEscolhida {

@@ -7,13 +7,13 @@ import { type Celular, type Tela, desenharCelular, desenharSuporte, encaixeCelul
 import type { Desenhavel, Quadro } from './palco.ts';
 import { type V3, type Vista, desenharBloco, naFace, profundidade, projetar, soma3, v3, vezes } from './volume.ts';
 
-export interface EstadoProduto { abre: number; inclina: number; sobe: number; gira: number; liga: number; encaixa: number; guarda: number }
+export interface EstadoProduto { abre: number; inclina: number; sobe: number; gira: number; liga: number; encaixa: number; guarda: number; /** Cor principal do desenho; ausente = a cor padrão da peça. */ cor?: string }
 export const PRONTO: EstadoProduto = { abre: 1, inclina: 0.35, sobe: 0.4, gira: 0, liga: 1, encaixa: 1, guarda: 1 };
 /** Estado antes da demonstração de cada mecanismo. */
 export const ANTES: Record<Mecanismo, Partial<EstadoProduto>> = {
   abrir: { abre: 0, encaixa: 0, guarda: 0 }, inclinar: { inclina: 0 }, subir: { sobe: 0 }, girar: { gira: 0 }, ligar: { liga: 0 }, encaixar: { encaixa: 0 }, guardar: { guarda: 0 }, apertar: {}, mostrar: {},
 };
-const CAMPO: Partial<Record<Mecanismo, keyof EstadoProduto>> = { abrir: 'abre', inclinar: 'inclina', subir: 'sobe', girar: 'gira', ligar: 'liga', encaixar: 'encaixa', guardar: 'guarda' };
+const CAMPO: Partial<Record<Mecanismo, Exclude<keyof EstadoProduto, 'cor'>>> = { abrir: 'abre', inclinar: 'inclina', subir: 'sobe', girar: 'gira', ligar: 'liga', encaixar: 'encaixa', guardar: 'guarda' };
 /** Estado durante a demonstração; k vai de 0 (antes) a 1 (feito). */
 export function demonstrar(m: Mecanismo, k: number, base: EstadoProduto = PRONTO): EstadoProduto {
   const c = CAMPO[m]; if (!c) return base;
@@ -36,7 +36,7 @@ const supCel = (e: EstadoProduto, t: number, tela: Tela = telaReceita): { vi: Vi
 };
 const suporte: Peca = {
   sombra: 150,
-  desenhar(ctx, tr, e, t, tela) { const c = supCel(e, t, tela), mostra = e.encaixa > 0.02 && e.abre > 0.9; desenharSuporte(ctx, tr, vSup, { abre: e.abre, inclina: incSup(e) }, mostra ? () => { ctx.save(); ctx.globalAlpha *= limitar(e.encaixa * 4); desenharCelular(ctx, tr, c.vi, c.cel); ctx.restore(); } : undefined); },
+  desenhar(ctx, tr, e, t, tela) { const c = supCel(e, t, tela), mostra = e.encaixa > 0.02 && e.abre > 0.9; desenharSuporte(ctx, tr, vSup, { abre: e.abre, inclina: incSup(e), cor: e.cor }, mostra ? () => { ctx.save(); ctx.globalAlpha *= limitar(e.encaixa * 4); desenharCelular(ctx, tr, c.vi, c.cel); ctx.restore(); } : undefined); },
   pontos(e) {
     const s = { abre: e.abre, inclina: incSup(e) }, ps = pontosSuporte(vSup, s), c = supCel(e, 0), com = e.encaixa > 0.5 && e.abre > 0.9, topo = com ? pontoCelular(c.vi, c.cel, 0.5, 0) : ps.apoioTopo;
     return { topo, base: p(0, 20), esq: com ? pontoCelular(c.vi, c.cel, 0, 0.5) : ps.apoioE, dir: com ? pontoCelular(c.vi, c.cel, 1, 0.5) : ps.apoioD, centro: com ? pontoCelular(c.vi, c.cel, 0.5, 0.5) : p(0, -120), acao: { abrir: ps.apoioTopo, inclinar: com ? pontoCelular(c.vi, c.cel, 0, 0.5) : ps.apoioE, encaixar: pontoCelular(c.vi, c.cel, 1, 0.42), mostrar: ps.dobradicaApoio }, larg: 210, alto: Math.abs(topo.y) + 30 };
@@ -54,21 +54,21 @@ const tubo = (ctx: Ctx, tr: Traco, vi: Vista, a: V3, b: V3, r: number, cor: stri
 const cadeira: Peca = {
   sombra: 210,
   desenhar(ctx, tr, e) {
-    const { vi, assY, cima, frente, eixo } = gCadeira(e), esc = '#3a3850';
+    const { vi, assY, cima, frente, eixo } = gCadeira(e), esc = '#3a3850', COR = e.cor ?? COR_CADEIRA;
     const pes = Array.from({ length: 5 }, (_, i) => { const a = (i / 5) * TAU + 0.3; return v3(Math.cos(a) * 142, 20, Math.sin(a) * 142); }).sort((a, b) => profundidade(vi, a) - profundidade(vi, b));
     for (const q of pes) { const w = projetar(vi, v3(q.x, 8, q.z)); tubo(ctx, tr, vi, v3(0, 52, 0), q, 11, esc); pintar(ctx, tr, () => elipse(ctx, w.x, w.y, 15, 15), '#23212f', { largura: tr.largura * 0.7, dentro: () => { ctx.fillStyle = '#8c8aa3'; elipse(ctx, w.x, w.y, 5, 5); ctx.fill(); } }); }
     tubo(ctx, tr, vi, v3(0, 120, 0), v3(0, assY - 4, 0), 10, '#cfd3e2');
     tubo(ctx, tr, vi, v3(0, 46, 0), v3(0, 150, 0), 18, esc);
     const alav = projetar(vi, v3(168, assY - 12, 46)); tubo(ctx, tr, vi, v3(60, assY - 8, 30), v3(168, assY - 12, 46), 6, '#cfd3e2'); pintar(ctx, tr, () => elipse(ctx, alav.x, alav.y, 13, 10), '#ffd23f', { largura: tr.largura * 0.7 });
     const partes: { d: number; f: () => void }[] = [];
-    const encosto = { canto: soma3(eixo, vezes(cima, 44), v3(-112, 0, 0)), u: v3(224, 0, 0), v: vezes(cima, 286), w: vezes(frente, 38), cor: COR_CADEIRA, raio: 34 };
+    const encosto = { canto: soma3(eixo, vezes(cima, 44), v3(-112, 0, 0)), u: v3(224, 0, 0), v: vezes(cima, 286), w: vezes(frente, 38), cor: COR, raio: 34 };
     partes.push({ d: profundidade(vi, soma3(eixo, vezes(cima, 180))), f: () => {
       desenharBloco(ctx, tr, vi, { canto: soma3(eixo, v3(-24, -30, 0)), u: v3(48, 0, 0), v: vezes(cima, 120), w: vezes(frente, 12), cor: esc, raio: 6 });
       desenharBloco(ctx, tr, vi, encosto);
-      const te = soma3(encosto.canto, encosto.v, encosto.w); naFace(ctx, vi, te, soma3(te, encosto.u), soma3(te, vezes(encosto.v, -1)), 224, 286, () => { if (profundidade(vi, soma3(eixo, vezes(frente, 40))) < profundidade(vi, eixo)) return; ctx.strokeStyle = alfa(escurecer(COR_CADEIRA, 0.5), 0.5); ctx.lineWidth = 5; for (const y of [96, 190]) { ctx.beginPath(); ctx.moveTo(26, y); ctx.quadraticCurveTo(112, y + 14, 198, y); ctx.stroke(); } });
+      const te = soma3(encosto.canto, encosto.v, encosto.w); naFace(ctx, vi, te, soma3(te, encosto.u), soma3(te, vezes(encosto.v, -1)), 224, 286, () => { if (profundidade(vi, soma3(eixo, vezes(frente, 40))) < profundidade(vi, eixo)) return; ctx.strokeStyle = alfa(escurecer(COR, 0.5), 0.5); ctx.lineWidth = 5; for (const y of [96, 190]) { ctx.beginPath(); ctx.moveTo(26, y); ctx.quadraticCurveTo(112, y + 14, 198, y); ctx.stroke(); } });
       const h = projetar(vi, eixo); pintar(ctx, tr, () => elipse(ctx, h.x, h.y, 12, 12), '#cfd3e2', { largura: tr.largura * 0.7 });
     } });
-    partes.push({ d: profundidade(vi, v3(0, assY, 10)), f: () => desenharBloco(ctx, tr, vi, { canto: v3(-124, assY, -104), u: v3(248, 0, 0), v: v3(0, 0, 226), w: v3(0, 46, 0), cor: COR_CADEIRA, raio: 34 }) });
+    partes.push({ d: profundidade(vi, v3(0, assY, 10)), f: () => desenharBloco(ctx, tr, vi, { canto: v3(-124, assY, -104), u: v3(248, 0, 0), v: v3(0, 0, 226), w: v3(0, 46, 0), cor: COR, raio: 34 }) });
     for (const l of [-1, 1]) partes.push({ d: profundidade(vi, v3(l * 138, assY + 90, 10)) + 4, f: () => { tubo(ctx, tr, vi, v3(l * 134, assY + 16, -10), v3(l * 138, assY + 126, -10), 9, esc); desenharBloco(ctx, tr, vi, { canto: v3(l * 138 - 20, assY + 124, -74), u: v3(40, 0, 0), v: v3(0, 0, 140), w: v3(0, 20, 0), cor: esc, raio: 12 }); } });
     partes.sort((a, b) => a.d - b.d).forEach((x) => x.f());
   },
@@ -87,7 +87,7 @@ const gLum = (e: EstadoProduto) => {
 const luminariaP: Peca = {
   sombra: 120,
   desenhar(ctx, tr, e, t) {
-    const g = gLum(e), cor = '#2f8f8a', m = '#cfd3e2';
+    const g = gLum(e), cor = e.cor ?? '#2f8f8a', m = '#cfd3e2';
     const haste = (a: P, b: P) => { for (const o of [-7, 7]) { ctx.lineCap = 'round'; const an = Math.atan2(b.y - a.y, b.x - a.x), d = p(-Math.sin(an) * o, Math.cos(an) * o); ctx.beginPath(); ctx.moveTo(a.x + d.x, a.y + d.y); ctx.lineTo(b.x + d.x, b.y + d.y); ctx.lineWidth = 9 + (tr.id === 'simples' ? 11 : 4); ctx.strokeStyle = cc(tr, m) ?? tr.contorno; ctx.stroke(); ctx.lineWidth = 9; ctx.strokeStyle = m; ctx.stroke(); } };
     if (e.liga > 0.02) comEstado(ctx, () => { ctx.globalAlpha *= e.liga * (0.94 + 0.06 * Math.sin(t * 12)); const a = g.ac, d = girar(p(0, 88), a), f = girar(p(420, 250), a), h = girar(p(420, -250), a), gr = ctx.createRadialGradient(g.boca.x, g.boca.y, 20, g.boca.x, g.boca.y, 460); gr.addColorStop(0, alfa('#fff2a8', 0.75)); gr.addColorStop(1, alfa('#fff2a8', 0)); ctx.fillStyle = gr; ctx.beginPath(); ctx.moveTo(g.boca.x + d.x, g.boca.y + d.y); ctx.lineTo(g.boca.x + f.x, g.boca.y + f.y); ctx.lineTo(g.boca.x + h.x, g.boca.y + h.y); ctx.lineTo(g.boca.x - d.x, g.boca.y - d.y); ctx.closePath(); ctx.fill(); });
     pintar(ctx, tr, () => { ctx.beginPath(); ctx.moveTo(-122, -8); ctx.bezierCurveTo(-120, -46, 60, -46, 62, -8); ctx.bezierCurveTo(60, 18, -120, 18, -122, -8); ctx.closePath(); }, cor, { corContorno: cc(tr, cor), dentro: () => { ctx.fillStyle = clarear(cor, 0.22); elipse(ctx, -30, -20, 74, 17); ctx.fill(); } });
@@ -108,7 +108,7 @@ const luminariaP: Peca = {
 const garrafa: Peca = {
   sombra: 78,
   desenhar(ctx, tr, e) {
-    const cor = '#3f8fb5', W = 66, H = 292, ab = e.abre * (1 - 0) * rad(-128) * (e.encaixa < 1 && e.abre > 0 ? 1 : 1);
+    const cor = e.cor ?? '#3f8fb5', W = 66, H = 292, ab = e.abre * (1 - 0) * rad(-128) * (e.encaixa < 1 && e.abre > 0 ? 1 : 1);
     pintar(ctx, tr, () => { ctx.beginPath(); ctx.moveTo(-W, -H + 44); ctx.lineTo(-W, -16); ctx.bezierCurveTo(-W, 20, W, 20, W, -16); ctx.lineTo(W, -H + 44); ctx.bezierCurveTo(W, -H + 8, 38, -H, 38, -H - 8); ctx.lineTo(-38, -H - 8); ctx.bezierCurveTo(-38, -H, -W, -H + 8, -W, -H + 44); ctx.closePath(); }, cor, {
       corContorno: cc(tr, cor), dentro: () => { const g = ctx.createLinearGradient(-W, 0, W, 0), s = escurecer(cor, 0.5); g.addColorStop(0, alfa('#ffffff', 0.12)); g.addColorStop(0.62, alfa(s, 0)); g.addColorStop(tr.id === 'simples' ? 0.625 : 1, alfa(s, 0.4)); g.addColorStop(1, alfa(s, 0.4)); ctx.fillStyle = g; ctx.fillRect(-W, -H - 20, W * 2, H + 50); ctx.fillStyle = alfa('#ffffff', 0.5); retangulo(ctx, -W + 15, -H + 66, 13, 150, 7); ctx.fill(); ctx.fillStyle = clarear(cor, 0.28); ctx.fillRect(-W, -86, W * 2, 14); ctx.fillRect(-W, -62, W * 2, 6); },
     });
@@ -125,7 +125,7 @@ const ITENS: [number, string, 'bola' | 'rolo' | 'cubo'][] = [[-96, '#ffd23f', 'b
 const organizador: Peca = {
   sombra: 200,
   desenhar(ctx, tr, e) {
-    const c = '#f3e4c6', f = '#e7a24b', L = 312, A = 172, F = 190, d = e.abre * 168, y0 = 92;
+    const c = '#f3e4c6', f = e.cor ?? '#e7a24b', L = 312, A = 172, F = 190, d = e.abre * 168, y0 = 92;
     desenharBloco(ctx, tr, vCx, { canto: v3(-L / 2, 0, -F / 2), u: v3(L, 0, 0), v: v3(0, 0, F), w: v3(0, A, 0), cor: c, raio: 10 });
     const frenteG = (y: number, z: number) => { desenharBloco(ctx, tr, vCx, { canto: v3(-L / 2 + 10, y, z), u: v3(L - 20, 0, 0), v: v3(0, 70, 0), w: v3(0, 0, 12), cor: f, raio: 9 }); const h = projetar(vCx, v3(0, y + 38, z + 20)); pintar(ctx, tr, () => retangulo(ctx, h.x - 34, h.y - 8, 68, 17, 8), '#fff6e2', { largura: tr.largura * 0.7 }); };
     frenteG(12, F / 2);
@@ -185,7 +185,7 @@ export function desenharProduto(q: Quadro, c: Colocado, a: Aparencia, op: { somb
   if (so > 0) { const w = a.tipo === 'peca' ? PECAS_DESENHO[a.peca!].sombra : a.tipo === 'foto' ? tamanhoFoto(q, a).w * 0.56 : 130; sombraChao(ctx, c.x + w * 0.1 * c.escala, c.y + 6 * c.escala, w * c.escala, w * 0.27 * c.escala, 0.38 * so, '#4a1f2a'); }
   comEstado(ctx, () => {
     ctx.translate(c.x, c.y); ctx.rotate(c.giro ?? 0); ctx.scale(c.escala, c.escala);
-    if (a.tipo === 'peca') { const vis = q.cena?.visual; PECAS_DESENHO[a.peca!].desenhar(ctx, tr, c.e, q.t, telaDo(vis && 'cenario' in vis ? vis.cenario : undefined)); return; }
+    if (a.tipo === 'peca') { const vis = q.cena?.visual; PECAS_DESENHO[a.peca!].desenhar(ctx, tr, q.produto?.cor ? { ...c.e, cor: q.produto.cor } : c.e, q.t, telaDo(vis && 'cenario' in vis ? vis.cenario : undefined)); return; }
     if (a.tipo === 'foto') {
       const { w, h } = tamanhoFoto(q, a);
       if (a.transparente) { const o = comContorno(q, a.imagem!), H = h / (1 - o.m * 2), W = H * (o.canvas.width / o.canvas.height); ctx.transform(1, 0, -0.03, 1, 0, 0); ctx.drawImage(o.canvas, -W / 2, -H + H * o.m, W, H); }

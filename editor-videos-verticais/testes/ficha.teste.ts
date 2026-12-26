@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { interpretarPedido, normalizarFuncao, sugerirDemonstracao } from '../motor/roteiro/ficha.ts';
+import { interpretarPedido, juntarMidias, normalizarFuncao, sugerirDemonstracao } from '../motor/roteiro/ficha.ts';
 import { generoDe } from '../motor/portugues.ts';
 import type { Midia } from '../motor/tipos.ts';
 
@@ -49,12 +49,23 @@ describe('normalização', () => {
   it.each([['cadeira', 'f'], ['suporte', 'm'], ['luminária', 'f'], ['organizador', 'm'], ['luz', 'f'], ['sofá', 'm'], ['iluminação', 'f'], ['botão', 'm'], ['garrafa', 'f'], ['mop', 'm'], ['porta-retrato', 'm'], ['escova', 'f'], ['sistema', 'm'], ['colher', 'f']])('gênero de %s', (a, g) => expect(generoDe(a)).toBe(g));
 });
 
+describe('arquivos de cada produto', () => {
+  const m = (id: string, tipo: Midia['tipo']): Midia => ({ id, tipo, nome: id, arquivo: id, origem: 'enviada', estado: 'pronta' });
+  it('dois clipes atendem as duas funções, na ordem', () => { const p = interpretarPedido('Tenho um suporte dobrável para celular. Mostre como o suporte abre e como dá para mudar a inclinação.', [m('v1', 'video'), m('v2', 'video')]).produtos[0]; expect(p.funcoes.map((f) => f.demonstracao.midiaId)).toEqual(['v1', 'v2']); });
+  it('arquivo novo entra só no produto certo e preenche o que faltava', () => {
+    const p = interpretarPedido('Tenho uma garrafa térmica. Mostre como a tampa abre e o rótulo dela.', [m('f0', 'imagem')]).produtos[0]; expect(p.funcoes.map((f) => f.demonstracao.tipo)).toEqual(['pendente', 'foto']);
+    const q = juntarMidias(p, [m('v9', 'video')]); expect(q.funcoes[0].demonstracao).toEqual({ tipo: 'clipe', midiaId: 'v9' }); expect(q.funcoes[1]).toEqual(p.funcoes[1]); expect(q.midias).toEqual(['f0', 'v9']); expect(p.midias).toEqual(['f0']);
+  });
+});
+
 describe('demonstração', () => {
   const m = (id: string, tipo: Midia['tipo']): Midia => ({ id, tipo, nome: id, arquivo: id, origem: 'enviada', estado: 'pronta' });
   it('clipe real vem antes da peça animada; foto não demonstra mecanismo que se move', () => {
     expect(sugerirDemonstracao('abrir', 'suporte-celular', [m('v', 'video')])).toEqual({ tipo: 'clipe', midiaId: 'v' });
     expect(sugerirDemonstracao('abrir', undefined, [m('f', 'imagem')])).toEqual({ tipo: 'pendente' });
     expect(sugerirDemonstracao('mostrar', undefined, [m('f', 'imagem')])).toEqual({ tipo: 'foto', midiaId: 'f' });
+    // com a foto real, o desenho genérico não substitui o produto
+    expect(sugerirDemonstracao('abrir', 'garrafa', [m('f', 'imagem')])).toEqual({ tipo: 'pendente' });
     expect(sugerirDemonstracao('girar', 'suporte-celular', [])).toEqual({ tipo: 'pendente' });
   });
 });

@@ -15,6 +15,9 @@ describe('recorte do produto', () => {
     const r = await recortar(foto(['#f4f4f2', '#dfe3e6'])); expect(r.confianca).toBeGreaterThan(0.8); expect(r.largura / r.altura).toBeGreaterThan(0.9); expect(r.largura / r.altura).toBeLessThan(1.35);
     expect(await alfaEm(r.png, 0.3, 0.5)).toBe(255); expect(await alfaEm(r.png, 0.85, 0.5)).toBeLessThan(20); expect(await alfaEm(r.png, 0.98, 0.04)).toBeLessThan(20);
   });
+  it('rótulo claro, quase da cor do fundo, não é confundido com um vão', async () => {
+    for (const cor of ['#f6efe0', '#fbfbfa']) { const c = createCanvas(700, 900), x = c.getContext('2d'); x.fillStyle = '#f7f7f5'; x.fillRect(0, 0, 700, 900); x.fillStyle = '#156a68'; x.fillRect(200, 120, 300, 680); x.fillStyle = cor; x.fillRect(225, 330, 250, 280); x.fillStyle = '#222'; x.fillRect(260, 380, 180, 26); x.fillRect(260, 430, 120, 26); x.fillRect(260, 520, 180, 8); const r = await recortar(c.toBuffer('image/png')); expect(await alfaEm(r.png, 0.5, 0.45), cor).toBe(255); expect(await alfaEm(r.png, 0.15, 0.6), cor).toBe(255); expect(r.largura).toBeLessThan(330); }
+  });
   it('avisa quando o fundo é bagunçado', async () => { const r = await recortar(foto(['#aaaaaa', '#777777'], true)); expect(r.confianca).toBeLessThan(0.62); expect(r.aviso).toBeTruthy(); });
   it('pincel corrige o resultado', async () => { const r = await recortar(foto(['#f4f4f2', '#dfe3e6']), { tracos: [{ tipo: 'apagar', r: 0.08, pontos: [[0.4, 0.5]] }] }); expect(await alfaEm(r.png, 0.3, 0.45)).toBeLessThan(255); });
   it('imagem que já tem transparência é respeitada', async () => { const c = createCanvas(200, 200), x = c.getContext('2d'); x.fillStyle = '#0a0'; x.fillRect(60, 60, 80, 80); const r = await recortar(c.toBuffer('image/png')); expect(r.confianca).toBe(1); expect(r.largura).toBeGreaterThanOrEqual(79); expect(r.largura).toBeLessThanOrEqual(82); });

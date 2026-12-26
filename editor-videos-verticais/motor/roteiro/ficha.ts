@@ -16,8 +16,9 @@ export const PRECISA_MOVER = new Set<Mecanismo>(['abrir', 'inclinar', 'subir', '
 export function sugerirDemonstracao(m: Mecanismo, peca: string | undefined, midias: Midia[]): Demonstracao {
   const v = midias.find((x) => x.tipo === 'video'), f = midias.find((x) => x.tipo === 'imagem' && x.origem !== 'recorte');
   if (v) return { tipo: 'clipe', midiaId: v.id };
+  // com a foto do produto em mãos, o desenho genérico não o representa: o que se move precisa de gravação
+  if (f) return PRECISA_MOVER.has(m) ? { tipo: 'pendente' } : { tipo: 'foto', midiaId: f.id };
   if (peca && (pecaInfo(peca)?.mecanismos.includes(m) || m === 'mostrar')) return { tipo: 'peca', peca };
-  if (f && !PRECISA_MOVER.has(m)) return { tipo: 'foto', midiaId: f.id };
   return { tipo: 'pendente' };
 }
 
@@ -142,5 +143,12 @@ export function interpretarPedido(texto: string, midias: Midia[] = []): Ficha {
     const adj = p.fatos.map((f) => normal(f.texto).replace(/^(?:e|sao) /, '')).map((a) => DO_ADJETIVO.find(([re]) => re.test(a))?.[1]).filter(Boolean) as string[];
     return { ...p, funcoes: (adj.length ? adj : ['é assim de perto']).map((t) => novaFuncao(p.genero === 'f' ? t.replace(/articulado$/, 'articulada') : t, p, midias)) };
   });
+  // vários clipes: um para cada função, na ordem em que foram enviados
+  const clipes = midias.filter((m) => m.tipo === 'video'); if (clipes.length > 1 && produtos.length === 1) produtos = produtos.map((p) => ({ ...p, funcoes: p.funcoes.map((f, i) => (f.demonstracao.tipo === 'clipe' ? { ...f, demonstracao: { ...f.demonstracao, midiaId: clipes[Math.min(i, clipes.length - 1)].id } } : f)) }));
   return { produtos, preferencias: pref };
+}
+/** Liga arquivos novos ao produto: foto demonstra o que está parado; vídeo ocupa a primeira função que ainda espera clipe. */
+export function juntarMidias(p: Produto, ms: Midia[]): Produto {
+  const foto = ms.find((m) => m.tipo === 'imagem' && m.origem !== 'recorte'), vs = ms.filter((m) => m.tipo === 'video'); let n = 0;
+  return { ...p, midias: [...p.midias, ...ms.map((m) => m.id).filter((id) => !p.midias.includes(id))], funcoes: p.funcoes.map((f): Funcao => { const d = f.demonstracao, move = PRECISA_MOVER.has(f.mecanismo); if ((d.tipo === 'pendente' || (d.tipo === 'foto' && move)) && vs[n]) return { ...f, demonstracao: { tipo: 'clipe', midiaId: vs[n++].id } }; if (foto && !move && (d.tipo === 'peca' || d.tipo === 'pendente')) return { ...f, demonstracao: { tipo: 'foto', midiaId: foto.id } }; return f; }) };
 }

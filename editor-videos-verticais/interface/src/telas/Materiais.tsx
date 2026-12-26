@@ -1,4 +1,5 @@
 import { type DragEvent, useState } from 'react';
+import { juntarMidias } from '../../../motor/roteiro/ficha.ts';
 import { midiasUsadas } from '../../../motor/pendencias.ts';
 import type { Midia } from '../../../motor/tipos.ts';
 import { Icone } from '../componentes/icones.tsx';
@@ -24,7 +25,7 @@ export function useSoltar(aoReceber: (fs: File[]) => void) {
 }
 export function Materiais({ produtoId, rotulo = 'Fotos, vídeos ou áudio' }: { produtoId?: string; rotulo?: string }) {
   const midias = usar((e) => e.projeto.midias.filter((m) => m.origem !== 'sintese' && m.origem !== 'exemplo' && (!produtoId || e.projeto.produtos.find((p) => p.id === produtoId)?.midias.includes(m.id))), raso), envios = usar((e) => e.envios);
-  const receber = async (fs: File[]) => { if (!fs.length) return; const ms = await enviarVarios(fs, { produtoId }); if (produtoId && ms.length) anotar((p) => ({ ...p, produtos: p.produtos.map((d) => (d.id === produtoId ? { ...d, midias: [...d.midias, ...ms.map((m) => m.id).filter((i) => !d.midias.includes(i))] } : d)) })); };
+  const receber = async (fs: File[]) => { if (!fs.length) return; const ms = await enviarVarios(fs, { produtoId }); if (produtoId && ms.length) anotar((p) => ({ ...p, produtos: p.produtos.map((d) => (d.id === produtoId ? juntarMidias(d, ms) : d)) })); };
   const { sobre, eventos } = useSoltar((fs) => void receber(fs));
   return <div className={cx('materiais', sobre && 'sobre', !!(midias.length || envios.length) && 'com-itens')} {...eventos}>
     <button type="button" className="materiais-area" onClick={() => void escolherArquivos({ aceita: ACEITA, varios: true }).then((f) => receber(emOrdem(f)))}><Icone nome="importar" tam={24} /><span><b>{rotulo}</b><small>Arraste para cá ou toque para escolher. Os arquivos ficam neste computador.</small></span></button>
