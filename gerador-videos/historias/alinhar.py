@@ -64,7 +64,7 @@ def main():
             planos.append({"ini": 0 if i == 0 else round(t[0]["ini"] - 0.06, 3), "fim": info["dur"] if i == len(ps) - 1 else 0, "palavras": t})
         for i in range(len(ps) - 1):
             planos[i]["fim"] = planos[i + 1]["ini"]
-        json.dump({"tempos": planos, "dur": info["dur"]}, open(f"{pasta}/{h}.json", "w"))
+        json.dump({"tempos": planos, "dur": info["dur"], "humana": info.get("humana", False)}, open(f"{pasta}/{h}.json", "w"))
         ruins = [f"{w}@{t}({n:.2f})" for n, w, t in notas if n < 0.35]
         print(h, "alinhada, confiança média", round(np.mean([n for n, _, _ in notas]), 2), "fracas:", " ".join(ruins), flush=True)
 

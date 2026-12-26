@@ -58,8 +58,9 @@ Dez histórias de cerca de 83 segundos: A1 a A5 (creme dental) e B1 a B5 (escova
 | `comuns.js` | cenas repetidas (celular, balança, caixa, chamada) e demonstrações dos produtos |
 | `historias_a.js`, `historias_b.js` | falas, cenas e etiquetas de cada história |
 | `narrar.py`, `esticar.py`, `alinhar.py` | voz, respiros e tempo de cada palavra |
+| `narrar_humano.py` | voz expressiva (vídeos C): grava trechos inteiros, confere a fala e guarda cada trecho aprovado |
 | `trilha.py`, `render.py` | música, efeitos e MP4 |
 
 Dependências extras: `supertonic`, `praat-parselmouth`, `soundfile`; para o alinhamento, `torch`, `torchaudio`, `transformers` e `librosa`.
 
-A escova é uma ilustração genérica do tipo "9 em 1". Confira se o anúncio escolhido tem as mesmas funções antes de publicar. Voz Supertonic 3 (licença OpenRAIL-M), fonte Anton (SIL OFL).
+A escova é uma ilustração genérica do tipo "9 em 1". Confira se o anúncio escolhido tem as mesmas funções antes de publicar. Voz dos vídeos A e B: Supertonic 3 (licença OpenRAIL-M). Voz dos vídeos C: Chatterbox Multilingual pt-BR (licença MIT), com timbre sintético, sem clonar pessoa real; o áudio leva a marca d'água inaudível do modelo. Fonte Anton (SIL OFL).

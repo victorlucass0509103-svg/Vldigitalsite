@@ -63,7 +63,7 @@ def renderizar(nome, pasta, saida, pool, n):
     if erros:
         raise RuntimeError(f"{nome}: {erros[:3]}")
     voz, sr = sf.read(Path(pasta, f"{nome}.wav"))
-    som = mixar(voz, sr, [(e, t) for e, t in info["eventos"]], info["surpresa"], passo=int(nome[1]) - 1, treino=nome[0] == "C")
+    som = mixar(voz, sr, [(e, t) for e, t in info["eventos"]], info["surpresa"], passo=int(nome[1]) - 1, treino=nome[0] == "C", humana=dados.get("humana", False))
     total = round(info["dur"] * QPS)
     with tempfile.TemporaryDirectory() as tmp:
         c = [round(i * total / n) for i in range(n + 1)]

@@ -122,7 +122,7 @@ def musica(dur, virada, passo=0, treino=False):
     return f / (np.abs(f).max() + 1e-9)
 
 
-def mixar(voz, sr_voz, eventos, virada, passo=0, vol=0.13, treino=False):
+def mixar(voz, sr_voz, eventos, virada, passo=0, vol=0.13, treino=False, humana=False):
     dur = len(voz) / sr_voz
     n = int(dur * SR)
     v = np.interp(np.arange(n) / SR, np.arange(len(voz)) / sr_voz, voz)
@@ -135,7 +135,13 @@ def mixar(voz, sr_voz, eventos, virada, passo=0, vol=0.13, treino=False):
     jan = int(SR * 0.03)
     p = np.arange(n)
     env = np.sqrt((q[np.minimum(p + jan, n)] - q[np.maximum(p - jan, 0)]) / (2 * jan) + 1e-9)
-    v *= (np.maximum(env, 0.02) / 0.1) ** -0.3
+    v *= (np.maximum(env, 0.02) / 0.1) ** (-0.16 if humana else -0.3)
+    if humana:  # leve ambiência de sala, para a voz não parecer colada por cima
+        sala = np.zeros(int(SR * 0.16))
+        for k in range(26):
+            sala[int(SR * (0.006 + 0.15 * rng.random() ** 1.6))] += rng.choice([-1, 1]) * np.exp(-k / 9) * 0.05
+        m2 = 1 << int(np.ceil(np.log2(n + len(sala))))
+        v = v + np.fft.irfft(np.fft.rfft(v, m2) * np.fft.rfft(sala, m2), m2)[:n]
     v *= 0.8 / np.abs(v).max()
     fx = np.zeros(n)
     for nome, t in eventos:
