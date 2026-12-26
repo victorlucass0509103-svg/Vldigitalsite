@@ -29,7 +29,7 @@ FONTS.push('Archivo Black');
 BUILTIN.visuals.push({ id: 'desenho', name: 'Desenho animado', font: 'Archivo Black', color: '#ffffff', hi: '#ffd23f', bg: '#2a1450', style: 'contorno', upper: 'sim', size: 80, pos: 72, motion: 'nenhum' });
 SCHEMA.scripts.fields.splice(2, 0, ['mode', 'Formato', 'sel', { real: 'Fotos e vídeos reais', anim: 'Animação' }]);
 SCHEMA.visuals.fields.find(f => f[0] === 'font')[3]['Archivo Black'] = 'Archivo Black';
-SCHEMA.cast = { one: 'boneco', fields: [['name', 'Nome e jeito', 'text'], ['skin', 'Pele', 'color'], ['hair', 'Cabelo', 'sel', HAIR], ['hairColor', 'Cor do cabelo ou boné', 'color'], ['shirt', 'Camisa', 'color'], ['pants', 'Calça', 'color'], ['glasses', 'Óculos', 'sel', { 'não': 'Não', sim: 'Sim' }], ['beard', 'Barba', 'sel', { nenhum: 'Sem barba', bigode: 'Bigode', barba: 'Barba' }], ['size', 'Altura (%)', 'num', 'Entre 60 (criança) e 115 (alto)']] };
+SCHEMA.cast = { one: 'boneco', fields: [['name', 'Nome e jeito', 'text'], ['skin', 'Pele', 'color'], ['hair', 'Cabelo', 'sel', HAIR], ['hairColor', 'Cor do cabelo ou boné', 'color'], ['shirt', 'Camisa', 'color'], ['pants', 'Calça', 'color'], ['glasses', 'Óculos', 'sel', { 'não': 'Não', sim: 'Sim' }], ['beard', 'Barba', 'sel', { nenhum: 'Sem barba', bigode: 'Bigode', barba: 'Barba' }], ['voice', 'Voz no modo diálogo', 'sel', {}], ['size', 'Altura (%)', 'num', 'Entre 60 (criança) e 115 (alto)']] };
 SCHEMA.sets = { one: 'cenário', fields: [['name', 'Nome', 'text'], ['kind', 'Ambiente', 'sel', KINDS], ['wall', 'Parede ou céu', 'color'], ['floor', 'Chão', 'color'], ['accent', 'Cor de destaque', 'color']] };
 
 const INK = '#1c1526', hexOk = (s, d) => /^#[0-9a-f]{6}$/i.test(s || '') ? s : d;
